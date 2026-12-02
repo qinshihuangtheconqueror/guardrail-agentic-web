@@ -14,11 +14,26 @@ class SiteActions {
     actions.register(SiteActions.submitPilotBookingAction());
   }
 
+  /**
+   * Wrap write and irreversible actions so successful modifications appear in the visible
+   * #agent-activity ledger, with one-click Undo for reversible writes (Spec §3.1).
+   */
+  static traced(name, fn) {
+    return (args) => {
+      const undo = name === "submit_pilot_booking" ? null : App.page.snapshotForUndo();
+      const result = fn(args);
+      if (result && result.ok !== false) {
+        App.page.logAgentChange(name, args, undo);
+      }
+      return result;
+    };
+  }
+
   static readStateAction() {
     return {
       name: "get_workspace_state",
       description:
-        "Read GuardRail CI's commercial tiers, USD prices, refund guarantees, live engineering ROI calculator values, currently synthesized Golden Q&A assertions, current workspace version, latest scoping dossier, and official checkout/GitHub CLI links. Changes nothing. Call it before answering about pricing, guarantees, or current selections, and again in the same turn before writing or booking.",
+        "Read GuardRail CI's commercial tiers, USD prices, refund guarantees, today's local date, live engineering ROI calculator values, currently synthesized Golden Q&A assertions, current workspace version, latest scoping dossier, and official checkout/GitHub/support links. Changes nothing. Call it before answering about pricing, guarantees, dates, or current selections, and again in the same turn before writing or booking.",
       effect: "read",
       inputSchema: {
         type: "object",
@@ -64,7 +79,7 @@ class SiteActions {
           },
         },
       },
-      execute: SiteActions.calculateRoi,
+      execute: SiteActions.traced("calculate_regression_roi", SiteActions.calculateRoi),
     };
   }
 
@@ -76,7 +91,7 @@ class SiteActions {
     return {
       name: "synthesize_golden_assertions",
       description:
-        "Extract deterministic Golden Q&A regression assertions from pasted Markdown docs, pricing policies, or OpenAPI routes, and update the synthesizer list on the page. Call it only when the visitor asks to generate test cases or pastes product docs/API text. Returns the structured assertions and new state version.",
+        "Extract deterministic cloze-masked Golden Q&A regression assertions from pasted Markdown docs, pricing policies, or OpenAPI routes, and update the synthesizer list on the page. Call it only when the visitor asks to generate test cases and gives product docs/API text. Returns the structured assertions and new state version.",
       effect: "write",
       inputSchema: {
         type: "object",
@@ -103,7 +118,7 @@ class SiteActions {
           },
         },
       },
-      execute: SiteActions.synthesizeAssertions,
+      execute: SiteActions.traced("synthesize_golden_assertions", SiteActions.synthesizeAssertions),
     };
   }
 
@@ -129,7 +144,7 @@ class SiteActions {
           },
         },
       },
-      execute: SiteActions.configurePilot,
+      execute: SiteActions.traced("configure_pilot_package", SiteActions.configurePilot),
     };
   }
 
@@ -141,7 +156,7 @@ class SiteActions {
     return {
       name: "submit_pilot_booking",
       description:
-        "Prepare a verified Pilot Scoping Dossier and PayPal Business Checkout handoff link on the page for the configured tier. First ask the visitor for their name/company and business email (plus optional GitHub repo URL, kickoff date YYYY-MM-DD, and acceptance notes). In the turn you call it, first call website_get_workspace_state and wait for its result so you pass the latest expectedVersion; results from earlier turns are not kept. The browser shows a confirmation dialog before running.",
+        "Prepare a validated Pilot Scoping Dossier and PayPal Business Checkout handoff link on the page for the configured tier. First ask the visitor for their name/company and business email (plus optional HTTPS GitHub repo/docs URL, kickoff date YYYY-MM-DD, and acceptance notes). In the turn you call it, first call website_get_workspace_state and wait for its result so you pass the latest expectedVersion; results from earlier turns are not kept. The browser shows a confirmation dialog before running.",
       effect: "irreversible",
       inputSchema: {
         type: "object",
@@ -187,7 +202,7 @@ class SiteActions {
           },
         },
       },
-      execute: SiteActions.submitPilotBooking,
+      execute: SiteActions.traced("submit_pilot_booking", SiteActions.submitPilotBooking),
     };
   }
 

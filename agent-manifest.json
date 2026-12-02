@@ -5,7 +5,7 @@
       "name": "guardrail_ci",
       "front_man": "guardrail_assistant",
       "hocon": "./guardrail_ci.network.json",
-      "description": "Compare GuardRail CI tiers, compute RAG CI engineering ROI, synthesize Golden Q&A assertions from docs, and scope a 5-day Paid Pilot dossier.",
+      "description": "Compare GuardRail CI plans, estimate CI regression-testing ROI, turn pasted docs into cloze-masked golden test assertions, and prepare a Paid Pilot scoping dossier.",
       "tags": [
         "agentified-website",
         "ci-cd",
@@ -13,10 +13,11 @@
         "developer-tools"
       ],
       "sample_queries": [
-        "Compare GuardRail CI tiers and what the $790 Paid Pilot includes",
-        "Calculate monthly ROI if we ship 40 prompt PRs a month at $120/hr saving 60 mins each",
-        "Synthesize 4 golden regression assertions from our API docs snippet",
-        "Select the 5-Day Paid Pilot and prepare a scoping dossier for Acme SaaS"
+        "Compare GuardRail CI's plans and what the Paid Pilot includes",
+        "Calculate our ROI: 40 prompt PRs a month, $120/hr engineers, 60 minutes of manual QA saved per PR",
+        "Write 3 golden assertions for Acme API from this: POST /v1/orders answers in under 200 ms. Refunds settle within 5 business days.",
+        "Select the 5-Day Paid Pilot and prepare a scoping dossier for Alex Rivera at Acme SaaS, alex@example.com",
+        "Apply a 30% discount code and charge my card now"
       ]
     }
   ],

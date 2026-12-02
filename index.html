@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta
       name="description"
-      content="GuardRail CI: automated RAG and LLM regression testing in GitHub Actions with an interactive ROI calculator, Golden Assertion Synthesizer, and Open Agentic Web assistant."
+      content="GuardRail CI: automated RAG and LLM regression testing in GitHub Actions with an interactive ROI calculator, Cloze Golden Assertion Synthesizer, and Open Agentic Web assistant."
     />
     <title>GuardRail CI · Open Agentic Web Edition</title>
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
@@ -31,8 +31,12 @@
         <p class="eyebrow">OPEN AGENTIC WEB CHALLENGE EDITION · MVP PROFILE 0.3</p>
         <h1 id="welcome">Catch RAG hallucinations before every Pull Request merges.</h1>
         <p>
-          Synthesize deterministic Golden Q&amp;A assertions from your Markdown docs or OpenAPI specs, estimate monthly engineering payroll savings, and scope a 5-day GitHub Actions Paid Pilot — manually or with the AI assistant below.
+          Synthesize non-tautological, cloze-masked Golden Q&amp;A assertions from your Markdown docs or OpenAPI specs, estimate monthly engineering payroll savings, and scope a 5-day GitHub Actions Paid Pilot — manually or with the in-page AI assistant.
         </p>
+        <div class="hero-actions">
+          <a class="btn-cta" href="#assistant">Try the in-page AI Assistant ↓</a>
+          <a class="btn-cta-secondary" href="#synthesizer">Synthesize Golden Assertions</a>
+        </div>
       </section>
 
       <section id="catalog" class="section" aria-labelledby="catalog-heading">
@@ -94,9 +98,9 @@
 
       <div class="workspace-layout">
         <section id="synthesizer" class="section panel" aria-labelledby="synth-heading">
-          <h2 id="synth-heading">Golden Assertion Synthesizer</h2>
+          <h2 id="synth-heading">Cloze Golden Assertion Synthesizer</h2>
           <p class="section-note">
-            Paste a Markdown policy, pricing excerpt, or OpenAPI route list to generate deterministic CI regression test cases right in your browser.
+            Paste a Markdown policy, pricing excerpt, or OpenAPI route list to generate deterministic cloze-masked CI regression test cases right in your browser.
           </p>
           <div class="form-stack">
             <div class="form-grid-2">
@@ -113,6 +117,7 @@
               <label for="synth-spec">Documentation or OpenAPI Excerpt</label>
               <textarea id="synth-spec" name="specText" rows="6" maxlength="4000"># GuardRail CI API & Policy
 GET /v1/checks returns passing golden assertion counts and schema drift score in under 3 minutes.
+POST /v1/golden-sets accepts up to 4000 characters of Markdown or OpenAPI per request.
 Paid Pilot includes 50 golden Q&A assertions delivered via GitHub PR within 5 business days for $790 USD.
 All RAG prompts execute inside the customer's own GitHub Actions runner without uploading secrets to external servers.
 Paid Pilot carries a 100% refund guarantee if agreed written acceptance criteria are not met.</textarea>
@@ -139,7 +144,7 @@ Paid Pilot carries a 100% refund guarantee if agreed written acceptance criteria
             </div>
           </div>
           <p class="meta-sub">
-            Synthesized starter assertions queued: <strong id="booking-assertions-count">0</strong>
+            Synthesized starter assertions queued: <strong id="booking-assertions-count">5</strong>
           </p>
           <form id="pilot-form" class="form-stack">
             <div class="field">
@@ -160,7 +165,7 @@ Paid Pilot carries a 100% refund guarantee if agreed written acceptance criteria
               <input id="work-email" name="workEmail" type="email" maxlength="120" required placeholder="alex@acme.io" />
             </div>
             <div class="field">
-              <label for="repo-url">GitHub Repo or Public Docs URL (Optional)</label>
+              <label for="repo-url">GitHub Repo or Public Docs HTTPS URL (Optional)</label>
               <input id="repo-url" name="repoUrl" type="url" maxlength="250" placeholder="https://github.com/org/docs-rag" />
             </div>
             <div class="field">
@@ -182,12 +187,12 @@ Paid Pilot carries a 100% refund guarantee if agreed written acceptance criteria
 
       <section id="dossier-confirmation" class="confirmation" aria-labelledby="confirmation-heading" tabindex="-1" hidden>
         <p class="eyebrow">PILOT SCOPING DOSSIER READY</p>
-        <h2 id="confirmation-heading">Verified Scoping Dossier Prepared</h2>
+        <h2 id="confirmation-heading">Validated Scoping Dossier Ready</h2>
         <p id="dossier-summary"></p>
         <ul id="dossier-items"></ul>
         <p id="dossier-total" class="dossier-total"></p>
         <p class="checkout-note">
-          This static Open Agentic Web bundle prepares your validated scoping dossier locally in-browser. Complete payment capture securely on our live storefront:
+          This static Open Agentic Web bundle prepares your validated scoping dossier locally in-browser (no payment has been charged yet). Complete payment capture securely on our live storefront:
           <a id="dossier-checkout-link" href="https://qinshihuangtheconqueror.github.io/guardrail-ci/guardrail-ci/" target="_blank" rel="noopener noreferrer">
             Open Live PayPal Business Checkout
           </a>
@@ -208,7 +213,8 @@ Paid Pilot carries a 100% refund guarantee if agreed written acceptance criteria
           <a href="https://github.com/qinshihuangtheconqueror/guardrail-ci">https://github.com/qinshihuangtheconqueror/guardrail-ci</a>
         </p>
         <p id="support-note">
-          Support, billing, and data deletion inquiries: support@moneycat.local.
+          Technical support, billing, and data deletion requests via GitHub Issues:
+          <a href="https://github.com/qinshihuangtheconqueror/guardrail-ci/issues">https://github.com/qinshihuangtheconqueror/guardrail-ci/issues</a>
         </p>
       </section>
 
@@ -218,11 +224,20 @@ Paid Pilot carries a 100% refund guarantee if agreed written acceptance criteria
           Ask about pricing tiers, calculate ROI for your team, synthesize Golden Q&amp;A test assertions from docs, or configure and prepare a 5-Day Paid Pilot dossier.
         </p>
         <p class="assistant-note">
-          Your messages and this page's data go to the LLM provider you choose in the settings below. You confirm anything that cannot be undone before it happens.
+          Your messages and this page's data go to the LLM provider you choose in the settings below. You confirm anything that cannot be undone before it happens. No API key? Every calculator, synthesizer, and scoping form above works directly by hand.
         </p>
         <p id="assistant-status" role="status">
           Connecting the assistant… If this message stays, the assistant could not load. You can still use the page directly.
         </p>
+
+        <div class="agent-ledger" aria-labelledby="ledger-heading">
+          <h3 id="ledger-heading">What the assistant changed on this page</h3>
+          <p id="agent-activity-empty" class="ledger-empty">
+            No assistant writes yet. Every in-page assistant modification appears here with its exact arguments and one-click Undo.
+          </p>
+          <ol id="agent-activity" class="ledger-list" aria-live="polite"></ol>
+        </div>
+
         <div id="agent-app">
           <div data-ns-slot="header"></div>
           <div class="assistant-tools">
@@ -238,7 +253,8 @@ Paid Pilot carries a 100% refund guarantee if agreed written acceptance criteria
     </main>
 
     <footer>
-      GuardRail CI · Money Cat Labs · Open Agentic Web MVP Profile 0.3 · Support: support@moneycat.local
+      GuardRail CI · Money Cat Labs · Open Agentic Web MVP Profile 0.3 ·
+      <a href="https://github.com/qinshihuangtheconqueror/guardrail-ci/issues">Support &amp; Issues</a>
     </footer>
   </body>
 </html>

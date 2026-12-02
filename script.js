@@ -4,8 +4,8 @@ import { SiteData } from "./site-data.js";
  * Shared page controller for GuardRail CI.
  *
  * Both manual UI handlers on index.html and assistant actions in site-actions.js call the
- * same validation, ROI math, assertion synthesis, configuration, and booking methods on
- * App.page, keeping page state and agent state identical.
+ * same validation, ROI math, cloze assertion synthesis, configuration, and booking methods
+ * on App.page, keeping page state, DOM inputs, and agent state identical.
  */
 export class App {
   static page = null;
@@ -25,31 +25,23 @@ export class App {
       maxCases: 5,
     });
     this.latestDossier = null;
+    this.activityItems = [];
   }
 
-  /**
-   * Look up an element safely by ID without throwing in headless or partial DOM runs.
-   *
-   * :param id: Element id string.
-   * :return: Matching element or null.
-   */
   dom(id) {
     return typeof document !== "undefined" ? document.getElementById(id) : null;
   }
 
-  /**
-   * Return the catalog IDs for tool input schema enums.
-   *
-   * :return: List of tier IDs.
-   */
   catalogIds() {
     return SiteData.tierIds();
   }
 
-  /**
-   * Bind browser event listeners and render initial page state.
-   */
   mount() {
+    const dateEl = this.dom("target-date");
+    if (dateEl) {
+      dateEl.min = SiteData.todayLocal().iso;
+    }
+
     this.renderTiers();
     this.renderRoi();
     this.renderAssertions();
@@ -67,7 +59,9 @@ export class App {
         hourlyCostUsd: rate,
         minutesSavedPerPr: mins,
       });
-      this.showError("roi-error", result.ok ? "" : result.reason);
+      if (!result.ok) {
+        this.showError("roi-error", result.reason);
+      }
     });
 
     this.dom("btn-synthesize")?.addEventListener("click", () => {
@@ -78,12 +72,16 @@ export class App {
       const specText = rawSpec ? rawSpec : SiteData.DEFAULT_SPEC;
       const maxCases = rawCount !== undefined && rawCount !== "" ? Number(rawCount) : 5;
       const result = this.synthesizeAssertions({ domainName, specText, maxCases });
-      this.showError("synth-error", result.ok ? "" : result.reason);
+      if (!result.ok) {
+        this.showError("synth-error", result.reason);
+      }
     });
 
     this.dom("pilot-tier")?.addEventListener("change", (event) => {
       const result = this.configurePilotPackage({ tierId: event.target.value });
-      this.showError("pilot-error", result.ok ? "" : result.reason);
+      if (!result.ok) {
+        this.showError("pilot-error", result.reason);
+      }
     });
 
     this.dom("pilot-form")?.addEventListener("submit", (event) => {
@@ -102,16 +100,12 @@ export class App {
         this.focusField(result.field);
         return;
       }
-      this.showError("pilot-error", "");
+      const conf = this.dom("dossier-confirmation");
+      conf?.focus();
+      conf?.scrollIntoView?.({ block: "start" });
     });
   }
 
-  /**
-   * Show or hide a validation message element.
-   *
-   * :param id: Error element ID.
-   * :param message: Error message text, or empty string to hide.
-   */
   showError(id, message) {
     const errorEl = this.dom(id);
     if (!errorEl) {
@@ -126,11 +120,6 @@ export class App {
     }
   }
 
-  /**
-   * Focus the manual form input associated with a validation failure.
-   *
-   * :param field: Logical field name returned by SiteData validators.
-   */
   focusField(field) {
     const map = {
       tierId: "pilot-tier",
@@ -147,20 +136,102 @@ export class App {
   }
 
   /**
-   * Read the catalog, public page facts, current workspace configuration, version, and
-   * any prepared scoping dossier.
+   * Capture reversible workspace state before an assistant write so the visitor can undo it
+   * in one click from the Agent Activity Ledger.
    *
-   * :return: Plain JSON snapshot of the page.
+   * :return: Snapshot object.
    */
+  snapshotForUndo() {
+    return {
+      selectedTierId: this.selectedTierId,
+      roiResult: { ...this.roiResult },
+      synthesisResult: {
+        ...this.synthesisResult,
+        assertions: this.synthesisResult.assertions.map((item) => ({ ...item })),
+      },
+      rawSpecText: this.dom("synth-spec")?.value ?? SiteData.DEFAULT_SPEC,
+    };
+  }
+
+  /**
+   * Record an assistant write or confirmed booking in the visible #agent-activity ledger,
+   * with a one-click Undo button for reversible writes (Open Agentic Web Spec §3.1).
+   *
+   * :param action: Action name without website_ prefix.
+   * :param args: Arguments passed by the assistant.
+   * :param undo: Undo snapshot from snapshotForUndo(), or null for irreversible actions.
+   */
+  logAgentChange(action, args, undo) {
+    const list = this.dom("agent-activity");
+    if (!list) {
+      return;
+    }
+    const emptyNote = this.dom("agent-activity-empty");
+    if (emptyNote) {
+      emptyNote.hidden = true;
+    }
+
+    const li = document.createElement("li");
+    const code = document.createElement("code");
+    code.textContent = `website_${action}(${JSON.stringify(args)})`;
+    li.append(code);
+
+    if (undo) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "btn-secondary btn-undo";
+      btn.textContent = "Undo";
+      btn.addEventListener("click", () => {
+        this.selectedTierId = undo.selectedTierId;
+        this.roiResult = { ...undo.roiResult };
+        this.synthesisResult = undo.synthesisResult;
+        this.version += 1;
+
+        const prsEl = this.dom("roi-prs");
+        const rateEl = this.dom("roi-rate");
+        const minsEl = this.dom("roi-mins");
+        if (prsEl) prsEl.value = String(this.roiResult.monthlyPrs);
+        if (rateEl) rateEl.value = String(this.roiResult.hourlyCostUsd);
+        if (minsEl) minsEl.value = String(this.roiResult.minutesSavedPerPr);
+
+        const domainEl = this.dom("synth-domain");
+        const specEl = this.dom("synth-spec");
+        const countEl = this.dom("synth-count");
+        if (domainEl) domainEl.value = this.synthesisResult.domainName;
+        if (specEl) specEl.value = undo.rawSpecText;
+        if (countEl) countEl.value = String(this.synthesisResult.count);
+
+        const selectEl = this.dom("pilot-tier");
+        if (selectEl) selectEl.value = this.selectedTierId;
+
+        this.renderTiers();
+        this.renderRoi();
+        this.renderAssertions();
+        this.renderSelectedTier();
+
+        btn.disabled = true;
+        btn.textContent = "Undone";
+      });
+      li.append(btn);
+    }
+
+    this.activityItems.unshift(li);
+    if (this.activityItems.length > 6) {
+      this.activityItems.pop();
+    }
+    list.replaceChildren(...this.activityItems);
+  }
+
   getState() {
     const tier = SiteData.findTier(this.selectedTierId);
     const catalogNote = this.dom("catalog-note")?.textContent?.trim() || "";
     const slaNote = this.dom("sla-note")?.textContent?.trim() || "";
     const trustNote = this.dom("trust-note")?.textContent?.trim() || SiteData.JURISDICTION;
-    const supportNote = this.dom("support-note")?.textContent?.trim() || SiteData.SUPPORT_EMAIL;
+    const supportNote = this.dom("support-note")?.textContent?.trim() || SiteData.SUPPORT_URL;
 
     return {
       version: this.version,
+      today: SiteData.todayLocal(),
       selectedTier: tier ? { ...tier, priceDisplay: SiteData.formatTierPrice(tier.priceUsd, tier.billing) } : null,
       catalog: SiteData.TIERS.map((item) => ({
         ...item,
@@ -177,7 +248,7 @@ export class App {
       facts: {
         checkoutUrl: SiteData.CHECKOUT_URL,
         repoUrl: SiteData.REPO_URL,
-        supportEmail: SiteData.SUPPORT_EMAIL,
+        supportUrl: SiteData.SUPPORT_URL,
         catalogNote,
         slaNote,
         trustNote,
@@ -186,12 +257,6 @@ export class App {
     };
   }
 
-  /**
-   * Calculate monthly and annual engineering ROI and update page state + version.
-   *
-   * :param args: Object with monthlyPrs, hourlyCostUsd, minutesSavedPerPr.
-   * :return: Updated ROI projection and state version, or {ok: false, reason, field}.
-   */
   calculateRoi(args = {}) {
     const calc = SiteData.calculateRoi(args);
     if (!calc.ok) {
@@ -199,6 +264,7 @@ export class App {
     }
     this.roiResult = calc;
     this.version += 1;
+    this.showError("roi-error", "");
 
     const prsEl = this.dom("roi-prs");
     const rateEl = this.dom("roi-rate");
@@ -215,12 +281,6 @@ export class App {
     };
   }
 
-  /**
-   * Generate deterministic Golden Q&A assertions from pasted documentation or OpenAPI text.
-   *
-   * :param args: Object with domainName, specText, and maxCases.
-   * :return: Generated assertions and state version, or {ok: false, reason, field}.
-   */
   synthesizeAssertions(args = {}) {
     const synthesis = SiteData.synthesizeAssertions(args);
     if (!synthesis.ok) {
@@ -228,6 +288,7 @@ export class App {
     }
     this.synthesisResult = synthesis;
     this.version += 1;
+    this.showError("synth-error", "");
 
     const domainEl = this.dom("synth-domain");
     const specEl = this.dom("synth-spec");
@@ -247,12 +308,6 @@ export class App {
     };
   }
 
-  /**
-   * Select a commercial GuardRail CI tier for the pilot dossier form and update version.
-   *
-   * :param args: Object with tierId.
-   * :return: Updated tier configuration and version, or {ok: false, reason, field}.
-   */
   configurePilotPackage(args = {}) {
     const tierId = String(args.tierId ?? "").trim();
     const tier = SiteData.findTier(tierId);
@@ -266,6 +321,8 @@ export class App {
 
     this.selectedTierId = tier.id;
     this.version += 1;
+    this.showError("pilot-error", "");
+
     const selectEl = this.dom("pilot-tier");
     if (selectEl) {
       selectEl.value = tier.id;
@@ -288,12 +345,6 @@ export class App {
     };
   }
 
-  /**
-   * Validate pilot booking details without changing page state (used by confirmation dialog).
-   *
-   * :param args: Candidate booking payload.
-   * :return: Validation result + human-readable metrics, or {ok: false, reason, field}.
-   */
   checkPilotScoping(args = {}) {
     if (args.expectedVersion !== undefined && args.expectedVersion !== this.version) {
       return {
@@ -309,12 +360,6 @@ export class App {
     });
   }
 
-  /**
-   * Prepare the confirmed scoping dossier, render the page confirmation panel, and increment version.
-   *
-   * :param args: Validated booking payload including expectedVersion when called by an agent.
-   * :return: Prepared scoping dossier receipt or {ok: false, reason, field}.
-   */
   submitPilotBooking(args = {}) {
     const check = this.checkPilotScoping(args);
     if (!check.ok) {
@@ -344,6 +389,7 @@ export class App {
     this.selectedTierId = check.tierId;
     this.latestDossier = dossier;
     this.version += 1;
+    this.showError("pilot-error", "");
 
     this.syncBookingInputs(args, dossier);
     this.renderTiers();
@@ -358,20 +404,14 @@ export class App {
     return { ...dossier, version: this.version };
   }
 
-  /**
-   * Synchronize visible form fields when an agent submits a booking cleanly.
-   *
-   * :param args: Confirmed booking arguments.
-   * :param dossier: Prepared scoping dossier object.
-   */
   syncBookingInputs(args, dossier) {
     const pairs = [
       ["pilot-tier", dossier.tierId],
       ["company-name", dossier.companyName],
       ["work-email", dossier.workEmail],
-      ["repo-url", args.repoUrl || ""],
-      ["target-date", args.targetDate || ""],
-      ["booking-notes", args.notes || ""],
+      ["repo-url", args.repoUrl ? String(args.repoUrl).trim() : ""],
+      ["target-date", args.targetDate ? String(args.targetDate).trim() : ""],
+      ["booking-notes", args.notes ? String(args.notes).trim() : ""],
     ];
     for (const [id, value] of pairs) {
       const el = this.dom(id);
@@ -381,9 +421,6 @@ export class App {
     }
   }
 
-  /**
-   * Render tier selection cards into #tier-cards using DOM creation methods only.
-   */
   renderTiers() {
     const container = this.dom("tier-cards");
     if (!container) {
@@ -391,8 +428,9 @@ export class App {
     }
     const cards = [];
     for (const tier of SiteData.TIERS) {
+      const isSelected = tier.id === this.selectedTierId;
       const card = document.createElement("article");
-      card.className = tier.id === this.selectedTierId ? "tier-card selected" : "tier-card";
+      card.className = isSelected ? "tier-card selected" : "tier-card";
 
       const top = document.createElement("div");
       const badge = document.createElement("span");
@@ -418,11 +456,14 @@ export class App {
 
       const bottom = document.createElement("div");
       const btn = document.createElement("button");
+      btn.id = `tier-btn-${tier.id}`;
       btn.type = "button";
-      btn.className = tier.id === this.selectedTierId ? "btn-full" : "btn-secondary btn-full";
-      btn.textContent = tier.id === this.selectedTierId ? "Selected Tier" : "Select This Tier";
+      btn.setAttribute("aria-pressed", String(isSelected));
+      btn.className = isSelected ? "btn-full" : "btn-secondary btn-full";
+      btn.textContent = isSelected ? "Selected Tier" : "Select This Tier";
       btn.addEventListener("click", () => {
         this.configurePilotPackage({ tierId: tier.id });
+        this.dom(`tier-btn-${tier.id}`)?.focus();
       });
       bottom.append(refund, btn);
       card.append(top, bottom);
@@ -431,9 +472,6 @@ export class App {
     container.replaceChildren(...cards);
   }
 
-  /**
-   * Update the KPI cards and tier recommendation under #calculator.
-   */
   renderRoi() {
     const roi = this.roiResult;
     const hoursEl = this.dom("roi-hours");
@@ -445,7 +483,9 @@ export class App {
     if (hoursEl) hoursEl.textContent = `${roi.monthlyHoursSaved} hrs`;
     if (monthEl) monthEl.textContent = `$${roi.monthlySavingsUsd.toLocaleString("en-US")}`;
     if (annualEl) annualEl.textContent = `$${roi.annualSavingsUsd.toLocaleString("en-US")}`;
-    if (paybackEl) paybackEl.textContent = `${roi.pilotPaybackDays} days`;
+    if (paybackEl) {
+      paybackEl.textContent = roi.pilotPaybackDays > 365 ? "over 1 year" : `${roi.pilotPaybackDays} days`;
+    }
 
     if (recEl) {
       const recTier = SiteData.findTier(roi.recommendedTierId);
@@ -455,16 +495,13 @@ export class App {
     }
   }
 
-  /**
-   * Render synthesized Golden Q&A assertions under #synthesizer.
-   */
   renderAssertions() {
     const summaryEl = this.dom("synth-summary");
     const outputEl = this.dom("synth-output");
     const synth = this.synthesisResult;
 
     if (summaryEl) {
-      summaryEl.textContent = `Generated ${synth.count} deterministic regression assertions for ${synth.domainName}.`;
+      summaryEl.textContent = `Generated ${synth.count} cloze-masked regression assertions for ${synth.domainName}.`;
     }
     if (!outputEl) {
       return;
@@ -494,9 +531,6 @@ export class App {
     outputEl.replaceChildren(...cards);
   }
 
-  /**
-   * Refresh the selected tier banner and queued assertions count in the booking panel.
-   */
   renderSelectedTier() {
     const tier = SiteData.findTier(this.selectedTierId);
     const nameEl = this.dom("selected-tier-name");
@@ -507,11 +541,6 @@ export class App {
     if (countEl) countEl.textContent = String(this.synthesisResult.count);
   }
 
-  /**
-   * Render the confirmed scoping dossier banner cleanly below the workspace panels.
-   *
-   * :param dossier: Dossier object returned by submitPilotBooking.
-   */
   renderDossier(dossier) {
     const section = this.dom("dossier-confirmation");
     const summaryEl = this.dom("dossier-summary");
@@ -523,7 +552,7 @@ export class App {
       return;
     }
     if (summaryEl) {
-      summaryEl.textContent = `Dossier ${dossier.dossierId} prepared for ${dossier.companyName} (${dossier.workEmail}). Kickoff target: ${dossier.targetDate}.`;
+      summaryEl.textContent = `Dossier ${dossier.dossierId} validated for ${dossier.companyName} (${dossier.workEmail}). Kickoff target: ${dossier.targetDate}.`;
     }
     if (itemsEl) {
       const rows = [
@@ -543,7 +572,7 @@ export class App {
       itemsEl.replaceChildren(...listItems);
     }
     if (totalEl) {
-      totalEl.textContent = `Configured Package Total: ${dossier.priceDisplay} · Status: Ready for PayPal Checkout`;
+      totalEl.textContent = `Configured Package Total: ${dossier.priceDisplay} · Status: Validated Locally (Unpaid)`;
     }
     if (linkEl) {
       linkEl.href = dossier.checkoutUrl;
@@ -551,11 +580,6 @@ export class App {
     section.hidden = false;
   }
 
-  /**
-   * Create the singleton page instance for real browser visits.
-   *
-   * :return: Initialized App instance.
-   */
   static boot() {
     const page = new App();
     App.page = page;

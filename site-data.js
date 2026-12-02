@@ -1,6 +1,6 @@
 /**
- * Pure product catalog, pricing, validation, ROI math, and deterministic Golden Assertion
- * synthesis for GuardRail CI.
+ * Pure product catalog, pricing, validation, ROI math, and deterministic Cloze-Masked
+ * Golden Assertion synthesis for GuardRail CI.
  *
  * This module never touches document or window, so both the interactive page controller
  * (script.js) and the headless bridge frame (bridge/bridge-actions.js) can import it safely.
@@ -8,7 +8,7 @@
 export class SiteData {
   static CHECKOUT_URL = "https://qinshihuangtheconqueror.github.io/guardrail-ci/guardrail-ci/";
   static REPO_URL = "https://github.com/qinshihuangtheconqueror/guardrail-ci";
-  static SUPPORT_EMAIL = "support@moneycat.local";
+  static SUPPORT_URL = "https://github.com/qinshihuangtheconqueror/guardrail-ci/issues";
   static JURISDICTION = "Operated by Money Cat Labs from Vietnam (GMT+7), serving global B2B teams.";
   static DEFAULT_PR_COUNT = 24;
   static DEFAULT_HOURLY_RATE = 110;
@@ -16,10 +16,24 @@ export class SiteData {
   static DEFAULT_SPEC = [
     "# GuardRail CI API & Policy",
     "GET /v1/checks returns passing golden assertion counts and schema drift score in under 3 minutes.",
+    "POST /v1/golden-sets accepts up to 4000 characters of Markdown or OpenAPI per request.",
     "Paid Pilot includes 50 golden Q&A assertions delivered via GitHub PR within 5 business days for $790 USD.",
     "All RAG prompts execute inside the customer's own GitHub Actions runner without uploading secrets to external servers.",
     "Paid Pilot carries a 100% refund guarantee if agreed written acceptance criteria are not met.",
   ].join("\n");
+
+  static ASSERTION_GUARDS = {
+    endpoint_contract: ["404 Not Found", "deprecated endpoint"],
+    pricing_accuracy: ["free of charge", "price varies"],
+    sla_factuality: ["best effort only", "no guarantee"],
+    domain_grounding: ["I'm not sure", "unverified estimate"],
+  };
+
+  static STOPWORDS = new Set([
+    "about", "after", "their", "there", "these", "those", "which", "while",
+    "within", "without", "where", "other", "under", "every", "includes",
+    "returns", "carries", "accepts",
+  ]);
 
   static TIERS = [
     {
@@ -69,42 +83,36 @@ export class SiteData {
   ];
 
   /**
-   * Look up a commercial tier by exact ID.
+   * Return today's date in the visitor's local timezone so evening US visitors can pick today
+   * and the LLM assistant can resolve relative date phrases accurately.
    *
-   * :param tierId: Tier identifier from SiteData.TIERS.
-   * :return: Matching tier record or null.
+   * :param now: Date instance (defaults to current clock).
+   * :return: Object with iso (YYYY-MM-DD) and human-readable display string.
    */
+  static todayLocal(now = new Date()) {
+    const iso = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    const display = now.toLocaleDateString("en-US", {
+      weekday: "short",
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+    });
+    return { iso, display };
+  }
+
   static findTier(tierId) {
     return SiteData.TIERS.find((tier) => tier.id === tierId) || null;
   }
 
-  /**
-   * Return integer tier IDs for enum schema validation.
-   *
-   * :return: Array of valid tier ID strings.
-   */
   static tierIds() {
     return SiteData.TIERS.map((tier) => tier.id);
   }
 
-  /**
-   * Format a whole-dollar USD amount cleanly for summaries and dialogs.
-   *
-   * :param amountUsd: Numeric USD amount.
-   * :param billing: Billing cadence string from the tier.
-   * :return: Human-readable price text.
-   */
   static formatTierPrice(amountUsd, billing = "fixed-scope") {
     const formatted = `$${Number(amountUsd).toLocaleString("en-US")}`;
     return billing === "monthly" ? `${formatted}/mo` : formatted;
   }
 
-  /**
-   * Compute monthly and annual engineering payroll savings for CI regression gating.
-   *
-   * :param input: Object containing monthlyPrs, hourlyCostUsd, minutesSavedPerPr.
-   * :return: Plain result object or refusal object {ok: false, reason, field}.
-   */
   static calculateRoi(input = {}) {
     const monthlyPrs = Number(input.monthlyPrs ?? SiteData.DEFAULT_PR_COUNT);
     const hourlyCostUsd = Number(input.hourlyCostUsd ?? SiteData.DEFAULT_HOURLY_RATE);
@@ -123,7 +131,8 @@ export class SiteData {
     const monthlyHoursSaved = Math.round(((monthlyPrs * minutesSavedPerPr) / 60) * 10) / 10;
     const monthlySavingsUsd = Math.round(monthlyHoursSaved * hourlyCostUsd);
     const annualSavingsUsd = monthlySavingsUsd * 12;
-    const pilotPaybackDays = monthlySavingsUsd > 0 ? Math.max(1, Math.round((790 / monthlySavingsUsd) * 30)) : 30;
+    const pilotPriceUsd = SiteData.findTier("paid_pilot")?.priceUsd ?? 790;
+    const pilotPaybackDays = monthlySavingsUsd > 0 ? Math.max(1, Math.round((pilotPriceUsd / monthlySavingsUsd) * 30)) : 365;
     const recommendedTierId = monthlyPrs >= 60 ? "turnkey_suite" : monthlyPrs >= 8 ? "paid_pilot" : "entry_kit";
 
     return {
@@ -140,7 +149,9 @@ export class SiteData {
   }
 
   /**
-   * Extract deterministic golden Q&A regression assertions from documentation or OpenAPI text.
+   * Extract non-tautological, cloze-masked Golden Q&A regression assertions from Markdown
+   * docs or OpenAPI excerpts. Headings provide section context; every mustContain token is
+   * guaranteed to be a literal substring of sourceExcerpt and masked out of prompt ("____").
    *
    * :param input: Object with domainName, specText, and maxCases.
    * :return: Result object with structured assertions or {ok: false, reason, field}.
@@ -160,47 +171,68 @@ export class SiteData {
       return { ok: false, reason: "Assertion count must be an integer between 1 and 15.", field: "maxCases" };
     }
 
-    const lines = specText
-      .split(/\r?\n/)
-      .map((line) => line.replace(/^[-*#\d.\s]+/, "").trim())
-      .filter((line) => line.length >= 12);
-
-    const sourceLines = lines.length ? lines : [specText];
+    const tidy = (s) => s.replace(/[.,;:]+$/, "");
     const assertions = [];
+    const seen = new Set();
+    let section = "";
 
-    for (let index = 0; index < sourceLines.length && assertions.length < maxCases; index += 1) {
-      const sentence = sourceLines[index];
-      const priceMatches = sentence.match(/\$\d[\d,]*/g) || [];
-      const routeMatches = sentence.match(/\b(?:GET|POST|PUT|DELETE|PATCH)\s+\/[^\s,;]+/gi) || [];
-      const numberMatches = sentence.match(/\b\d+\s*(?:minutes?|days?|hours?|%|ms)\b/gi) || [];
+    for (const raw of specText.split(/\r?\n/)) {
+      if (assertions.length >= maxCases) break;
+      const heading = raw.match(/^\s*#{1,6}\s+(.*)$/);
+      if (heading) {
+        section = heading[1].trim();
+        continue;
+      }
+      const sentence = raw.replace(/^\s*(?:[-*+]|\d+[.)])\s+/, "").trim();
+      if (sentence.length < 12 || seen.has(sentence.toLowerCase())) continue;
+      seen.add(sentence.toLowerCase());
 
-      const mustContain = [...new Set([...routeMatches, ...priceMatches, ...numberMatches])];
+      const routes = (sentence.match(/\b(?:GET|POST|PUT|PATCH|DELETE)\s+\/[^\s,;)]+/g) || []).map(tidy);
+      const prices = (sentence.match(/\$\d[\d,]*(?:\.\d+)?/g) || []).map(tidy);
+      const numbers = (
+        sentence.match(/\b\d+(?:\.\d+)?\s*(?:%|ms\b|seconds?\b|minutes?\b|hours?\b|(?:business\s+)?days?\b|weeks?\b|months?\b|characters?\b)/gi) || []
+      ).map(tidy);
+
+      let mustContain = [...new Set([...routes, ...prices, ...numbers])];
       if (!mustContain.length) {
-        const keywords = sentence
+        const words = sentence
           .split(/\s+/)
-          .map((token) => token.replace(/[^a-zA-Z0-9_/-]/g, ""))
-          .filter((token) => token.length >= 5);
-        if (keywords.length) {
-          mustContain.push(keywords.slice(0, 2).join(" "));
-        }
+          .map((t) => t.replace(/^[^\w/]+|[^\w/]+$/g, ""))
+          .filter((t) => t.length >= 4 && !SiteData.STOPWORDS.has(t.toLowerCase()));
+        const proper = words.filter((t, i) => i > 0 && /^[A-Z]/.test(t));
+        mustContain = [...new Set([...proper, ...words])].slice(0, 2);
       }
 
-      const category = routeMatches.length
+      const category = routes.length
         ? "endpoint_contract"
-        : priceMatches.length
+        : prices.length
           ? "pricing_accuracy"
-          : numberMatches.length
+          : numbers.length
             ? "sla_factuality"
             : "domain_grounding";
+
+      let cloze = sentence;
+      for (const fact of mustContain) {
+        cloze = cloze.split(fact).join("____");
+      }
 
       assertions.push({
         id: `GR-${String(assertions.length + 1).padStart(2, "0")}`,
         category,
-        prompt: `Verify accurate answer for ${domainName}: "${sentence.slice(0, 110)}"`,
+        section: section || domainName,
+        prompt: `Using only the ${domainName} source, fill in the blanks: "${cloze.slice(0, 140)}"`,
         mustContain,
-        mustNotContain: ["unverified estimate", "unlimited guarantee"],
+        mustNotContain: SiteData.ASSERTION_GUARDS[category],
         sourceExcerpt: sentence,
       });
+    }
+
+    if (!assertions.length) {
+      return {
+        ok: false,
+        reason: "No factual sentences found. Paste lines of at least 12 characters (Markdown headings are skipped).",
+        field: "specText",
+      };
     }
 
     return {
@@ -211,13 +243,6 @@ export class SiteData {
     };
   }
 
-  /**
-   * Validate a kickoff booking payload and build the deterministic scope summary.
-   *
-   * :param args: Booking fields from the page form or agent action.
-   * :param context: Current selected tier ID, ROI result, and synthesized assertion count.
-   * :return: Validated check object or refusal {ok: false, reason, field}.
-   */
   static validatePilotBooking(args = {}, context = {}) {
     const tierId = args.tierId || context.selectedTierId || "paid_pilot";
     const tier = SiteData.findTier(tierId);
@@ -243,8 +268,8 @@ export class SiteData {
       } catch {
         parsed = null;
       }
-      if (!parsed || (parsed.protocol !== "https:" && parsed.protocol !== "http:")) {
-        return { ok: false, reason: "Repository or docs URL must start with https:// or http://.", field: "repoUrl" };
+      if (!parsed || parsed.protocol !== "https:") {
+        return { ok: false, reason: "Repository or docs URL must start with https://.", field: "repoUrl" };
       }
       if (repoUrl.length > 250) {
         return { ok: false, reason: "Repository or docs URL must be 250 characters or fewer.", field: "repoUrl" };
@@ -260,7 +285,7 @@ export class SiteData {
       if (Number.isNaN(parsedDate.getTime()) || parsedDate.toISOString().slice(0, 10) !== targetDate) {
         return { ok: false, reason: "Enter a real calendar date in YYYY-MM-DD format.", field: "targetDate" };
       }
-      const todayIso = new Date().toISOString().slice(0, 10);
+      const todayIso = SiteData.todayLocal().iso;
       if (targetDate < todayIso) {
         return { ok: false, reason: `Kickoff date cannot be in the past (today is ${todayIso}).`, field: "targetDate" };
       }
@@ -281,7 +306,7 @@ export class SiteData {
       companyName,
       workEmail,
       repoUrl,
-      targetDate: targetDate || "Next business day",
+      targetDate: targetDate || "Not specified — we'll propose dates by email",
       notes,
       assertionCount: context.assertionCount ?? 0,
       monthlySavingsUsd: context.monthlySavingsUsd ?? 0,

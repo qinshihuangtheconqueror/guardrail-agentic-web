@@ -275,13 +275,18 @@ class AgentifiedSiteTest {
    * :param state: The page state from the read action.
    * :return: The arguments.
    */
+  static futureDate(days = 45) {
+    const d = new Date(Date.now() + days * 86400000);
+    return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  }
+
   static irreversibleArguments(state) {
     return {
       tierId: "paid_pilot",
       companyName: "Alex Rivera · Acme SaaS",
       workEmail: "alex@acme.io",
       repoUrl: "https://github.com/acme/docs-rag",
-      targetDate: "2027-01-15",
+      targetDate: AgentifiedSiteTest.futureDate(45),
       notes: "Cover OpenAPI v2 endpoints",
       expectedVersion: state.version,
     };
@@ -301,7 +306,7 @@ class AgentifiedSiteTest {
       { ...valid, expectedVersion: state.version - 1 },
       { ...valid, companyName: "   " },
       { ...valid, workEmail: "invalid-email" },
-      { ...valid, repoUrl: "ftp://acme.io/repo" },
+      { ...valid, repoUrl: "http://acme.io/repo" },
       { ...valid, targetDate: "01/15/2027" },
       { ...valid, targetDate: "2027-02-30" },
       { ...valid, targetDate: "2020-01-01" },
@@ -620,12 +625,13 @@ class AgentifiedSiteTest {
     document.getElementById("work-email").value = "other@form.example";
     document.getElementById("repo-url").value = "https://github.com/other/repo";
     const before = await AgentifiedSiteTest.readState(registry);
+    const kickoff = AgentifiedSiteTest.futureDate(60);
     const args = {
       tierId: "paid_pilot",
       companyName: "  Dana Lee · CloudStack  ",
       workEmail: " dana@cloudstack.dev ",
       repoUrl: " https://github.com/cloudstack/rag ",
-      targetDate: "2027-02-10",
+      targetDate: kickoff,
       notes: " Auth endpoints ",
       expectedVersion: before.version,
     };
@@ -643,7 +649,7 @@ class AgentifiedSiteTest {
     assert.equal(content.details.Company, "Dana Lee · CloudStack");
     assert.equal(content.details["Business Email"], "dana@cloudstack.dev");
     assert.equal(content.details["Target Repo"], "https://github.com/cloudstack/rag");
-    assert.equal(content.details["Kickoff Date"], "2027-02-10");
+    assert.equal(content.details["Kickoff Date"], kickoff);
     assert.deepEqual(await AgentifiedSiteTest.readState(registry), before);
   }
 
@@ -911,14 +917,34 @@ class AgentifiedSiteTest {
     assert.ok(synthTool, "website_synthesize_golden_assertions should be available.");
     const synthReceipt = await dispatchToolCall(ctx, synthTool, {
       domainName: "Acme API",
-      specText: "POST /v1/orders requires idempotency key.\nSLA uptime target is 99.9% within 200ms.",
-      maxCases: 2,
+      specText: "# Orders API\nPOST /v1/orders requires idempotency key.\nSLA uptime target is 99.9% within 200ms.",
+      maxCases: 4,
     }, null, []);
     assert.equal(synthReceipt.status, "succeeded");
     assert.equal(synthReceipt.result.ok, true);
     assert.equal(synthReceipt.result.count, 2);
     assert.equal(synthReceipt.result.assertions[0].category, "endpoint_contract");
+    for (const item of synthReceipt.result.assertions) {
+      assert.ok(item.mustContain.length > 0);
+      for (const token of item.mustContain) {
+        assert.ok(item.sourceExcerpt.includes(token), `mustContain "${token}" must appear in sourceExcerpt`);
+        assert.ok(!item.prompt.includes(token), `mustContain "${token}" must be cloze-masked out of prompt`);
+      }
+    }
     assert.equal(document.getElementById("booking-assertions-count").textContent, "2");
+
+    // Verify Agent Activity Ledger logged the write and supports one-click Undo.
+    const ledger = document.getElementById("agent-activity");
+    assert.ok(ledger.children.length >= 2, "Agent Activity Ledger should record assistant writes.");
+    const latestEntry = ledger.children[0];
+    const undoBtn = latestEntry.children.find((child) => child.tag === "button");
+    assert.ok(undoBtn, "Reversible assistant write should have an Undo button.");
+    const beforeUndoVersion = (await AgentifiedSiteTest.readState(registry)).version;
+    undoBtn.dispatch("click");
+    assert.equal(undoBtn.textContent, "Undone");
+    assert.equal(undoBtn.disabled, true);
+    const afterUndo = await AgentifiedSiteTest.readState(registry);
+    assert.equal(afterUndo.version, beforeUndoVersion + 1);
   }
 
   /**

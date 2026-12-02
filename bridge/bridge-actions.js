@@ -19,7 +19,7 @@ class BridgeActions {
     return {
       name: "get_workspace_state",
       description:
-        "Read GuardRail CI's public commercial tiers, USD pricing, refund guarantees, SLA notes, official PayPal Business checkout URL, GitHub CLI repository URL, and support email. Changes nothing. Call before answering about GuardRail CI pricing or guarantees.",
+        "Read GuardRail CI's public commercial tiers, USD pricing, refund guarantees, SLA notes, official PayPal Business checkout URL, GitHub CLI repository URL, and GitHub Issues support URL. Changes nothing. Call before answering about GuardRail CI pricing or guarantees.",
       effect: "read",
       availability: "bridge",
       callerOrigins: BridgeActions.EVERY_SITE,
@@ -36,11 +36,11 @@ class BridgeActions {
     let facts = {
       checkoutUrl: SiteData.CHECKOUT_URL,
       repoUrl: SiteData.REPO_URL,
-      supportEmail: SiteData.SUPPORT_EMAIL,
+      supportUrl: SiteData.SUPPORT_URL,
       catalogNote: "",
       slaNote: "",
       trustNote: SiteData.JURISDICTION,
-      supportNote: SiteData.SUPPORT_EMAIL,
+      supportNote: SiteData.SUPPORT_URL,
     };
     try {
       const page = await BridgeActions.readPage(BridgeActions.PAGE);
@@ -49,13 +49,14 @@ class BridgeActions {
         catalogNote: page.querySelector("#catalog-note")?.textContent.trim() || "",
         slaNote: page.querySelector("#sla-note")?.textContent.trim() || "",
         trustNote: page.querySelector("#trust-note")?.textContent.trim() || SiteData.JURISDICTION,
-        supportNote: page.querySelector("#support-note")?.textContent.trim() || SiteData.SUPPORT_EMAIL,
+        supportNote: page.querySelector("#support-note")?.textContent.trim() || SiteData.SUPPORT_URL,
       };
     } catch {
-      // Static SiteData facts remain intact when bridge runs without DOMParser (e.g. unit checks).
+      // Static SiteData facts remain intact when bridge runs without DOMParser.
     }
 
     return {
+      today: SiteData.todayLocal(),
       catalog: SiteData.TIERS.map((tier) => ({
         ...tier,
         priceDisplay: SiteData.formatTierPrice(tier.priceUsd, tier.billing),
@@ -90,7 +91,7 @@ class BridgeActions {
     return {
       name: "synthesize_golden_assertions",
       description:
-        "Generate deterministic Golden Q&A regression test assertions from pasted Markdown documentation or OpenAPI route excerpts. Pure read-only synthesis.",
+        "Generate deterministic cloze-masked Golden Q&A regression test assertions from pasted Markdown documentation or OpenAPI route excerpts. Pure read-only synthesis.",
       effect: "read",
       availability: "bridge",
       callerOrigins: BridgeActions.EVERY_SITE,
