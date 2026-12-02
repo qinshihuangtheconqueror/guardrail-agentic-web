@@ -13,6 +13,7 @@ import { StubDocument } from "./stub_document.mjs";
 import { StubElement } from "./stub_element.mjs";
 import { StubOption } from "./stub_option.mjs";
 import { ScriptedModel } from "./scripted_model.mjs";
+import { SiteData } from "../site-data.js";
 
 const NETWORK_NAME = "guardrail_ci";
 const READ_ACTION = "get_workspace_state";
@@ -1021,6 +1022,30 @@ test("network is valid, has no demo mode and keeps its grounding and partner rul
 test("agentTools are local-only page actions or shared bridge actions, with no TODO left", AgentifiedSiteTest.testActionsMatchManifest);
 test("a shared write lists exact callers, never \"*\"", AgentifiedSiteTest.testSharedWritesListExactCallers);
 test("front agent reads page state through a website tool", AgentifiedSiteTest.testReadActionRunsAsTool);
+test("golden assertions are non-tautological and reject heading-only specs", () => {
+  const res = SiteData.synthesizeAssertions({
+    domainName: "GuardRail CI Docs",
+    specText: SiteData.DEFAULT_SPEC,
+    maxCases: 15,
+  });
+  assert.equal(res.ok, true);
+  assert.equal(res.count, 5);
+  for (const item of res.assertions) {
+    assert.ok(item.mustContain.length > 0);
+    for (const token of item.mustContain) {
+      assert.ok(item.sourceExcerpt.includes(token));
+      assert.ok(!item.prompt.includes(token));
+    }
+  }
+  assert.equal(
+    SiteData.synthesizeAssertions({
+      domainName: "Headings Only",
+      specText: "# Only a markdown heading here",
+      maxCases: 3,
+    }).ok,
+    false,
+  );
+});
 test("the write tool changes the state and refuses an unknown ID", AgentifiedSiteTest.testWriteActionChangesState);
 test("ROI calculator and Golden Assertion Synthesizer tools mutate page state cleanly", AgentifiedSiteTest.testRoiAndSynthesizerActions);
 test("public bridge exposes only safe read actions", AgentifiedSiteTest.testBridgeExposesPublicReadsOnly);

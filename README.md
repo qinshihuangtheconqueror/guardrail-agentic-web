@@ -3,6 +3,7 @@
 **Submission for the Cognizant Open Agentic Web Challenge**
 
 - **Live Bundle (GitHub Pages):** https://qinshihuangtheconqueror.github.io/guardrail-agentic-web/
+- **1080p Demo Video & Gallery Release (`v1.0.0`):** https://github.com/qinshihuangtheconqueror/guardrail-agentic-web/releases/tag/v1.0.0
 - **Agent Network URL:** `https://qinshihuangtheconqueror.github.io/guardrail-agentic-web/guardrail_ci`
 - **Action Bridge:** `https://qinshihuangtheconqueror.github.io/guardrail-agentic-web/bridge/action-bridge.html`
 

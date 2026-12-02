@@ -182,33 +182,33 @@ export class App {
       btn.className = "btn-secondary btn-undo";
       btn.textContent = "Undo";
       btn.addEventListener("click", () => {
-        this.selectedTierId = undo.selectedTierId;
-        this.roiResult = { ...undo.roiResult };
-        this.synthesisResult = undo.synthesisResult;
+        if (action === "calculate_regression_roi") {
+          this.roiResult = { ...undo.roiResult };
+          const prsEl = this.dom("roi-prs");
+          const rateEl = this.dom("roi-rate");
+          const minsEl = this.dom("roi-mins");
+          if (prsEl) prsEl.value = String(this.roiResult.monthlyPrs);
+          if (rateEl) rateEl.value = String(this.roiResult.hourlyCostUsd);
+          if (minsEl) minsEl.value = String(this.roiResult.minutesSavedPerPr);
+          this.renderRoi();
+        } else if (action === "synthesize_golden_assertions") {
+          this.synthesisResult = undo.synthesisResult;
+          const domainEl = this.dom("synth-domain");
+          const specEl = this.dom("synth-spec");
+          const countEl = this.dom("synth-count");
+          if (domainEl) domainEl.value = this.synthesisResult.domainName;
+          if (specEl) specEl.value = undo.rawSpecText;
+          if (countEl) countEl.value = String(this.synthesisResult.count);
+          this.renderAssertions();
+          this.renderSelectedTier();
+        } else if (action === "configure_pilot_package") {
+          this.selectedTierId = undo.selectedTierId;
+          const selectEl = this.dom("pilot-tier");
+          if (selectEl) selectEl.value = this.selectedTierId;
+          this.renderTiers();
+          this.renderSelectedTier();
+        }
         this.version += 1;
-
-        const prsEl = this.dom("roi-prs");
-        const rateEl = this.dom("roi-rate");
-        const minsEl = this.dom("roi-mins");
-        if (prsEl) prsEl.value = String(this.roiResult.monthlyPrs);
-        if (rateEl) rateEl.value = String(this.roiResult.hourlyCostUsd);
-        if (minsEl) minsEl.value = String(this.roiResult.minutesSavedPerPr);
-
-        const domainEl = this.dom("synth-domain");
-        const specEl = this.dom("synth-spec");
-        const countEl = this.dom("synth-count");
-        if (domainEl) domainEl.value = this.synthesisResult.domainName;
-        if (specEl) specEl.value = undo.rawSpecText;
-        if (countEl) countEl.value = String(this.synthesisResult.count);
-
-        const selectEl = this.dom("pilot-tier");
-        if (selectEl) selectEl.value = this.selectedTierId;
-
-        this.renderTiers();
-        this.renderRoi();
-        this.renderAssertions();
-        this.renderSelectedTier();
-
         btn.disabled = true;
         btn.textContent = "Undone";
       });
