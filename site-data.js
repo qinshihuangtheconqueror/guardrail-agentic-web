@@ -6,9 +6,9 @@
  * (script.js) and the headless bridge frame (bridge/bridge-actions.js) can import it safely.
  */
 export class SiteData {
-  static CHECKOUT_URL = "https://qinshihuangtheconqueror.github.io/guardrail-ci/guardrail-ci/";
-  static REPO_URL = "https://github.com/qinshihuangtheconqueror/guardrail-ci";
-  static SUPPORT_URL = "https://github.com/qinshihuangtheconqueror/guardrail-ci/issues";
+  static CHECKOUT_URL = "https://github.com/qinshihuangtheconqueror/guardrail-agentic-web/issues/new?title=Paid+Pilot+Kickoff+Request";
+  static REPO_URL = "https://github.com/qinshihuangtheconqueror/guardrail-agentic-web";
+  static SUPPORT_URL = "https://github.com/qinshihuangtheconqueror/guardrail-agentic-web/issues";
   static JURISDICTION = "Operated by Money Cat Labs from Vietnam (GMT+7), serving global B2B teams.";
   static DEFAULT_PR_COUNT = 24;
   static DEFAULT_HOURLY_RATE = 110;

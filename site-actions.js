@@ -156,7 +156,7 @@ class SiteActions {
     return {
       name: "submit_pilot_booking",
       description:
-        "Prepare a validated Pilot Scoping Dossier and PayPal Business Checkout handoff link on the page for the configured tier. First ask the visitor for their name/company and business email (plus optional HTTPS GitHub repo/docs URL, kickoff date YYYY-MM-DD, and acceptance notes). In the turn you call it, first call website_get_workspace_state and wait for its result so you pass the latest expectedVersion; results from earlier turns are not kept. The browser shows a confirmation dialog before running.",
+        "Prepare a validated Pilot Scoping Dossier, downloadable guardrail.yml config, and GitHub kickoff issue link on the page for the configured tier. First ask the visitor for their name/company and business email (plus optional HTTPS GitHub repo/docs URL, kickoff date YYYY-MM-DD, and acceptance notes). In the turn you call it, first call website_get_workspace_state and wait for its result so you pass the latest expectedVersion; results from earlier turns are not kept. The browser shows a confirmation dialog before running.",
       effect: "irreversible",
       inputSchema: {
         type: "object",

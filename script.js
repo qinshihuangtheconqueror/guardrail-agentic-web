@@ -546,6 +546,7 @@ export class App {
     const summaryEl = this.dom("dossier-summary");
     const itemsEl = this.dom("dossier-items");
     const totalEl = this.dom("dossier-total");
+    const downloadEl = this.dom("dossier-download-link");
     const linkEl = this.dom("dossier-checkout-link");
 
     if (!section) {
@@ -572,7 +573,23 @@ export class App {
       itemsEl.replaceChildren(...listItems);
     }
     if (totalEl) {
-      totalEl.textContent = `Configured Package Total: ${dossier.priceDisplay} · Status: Validated Locally (Unpaid)`;
+      totalEl.textContent = `Configured Package Total: ${dossier.priceDisplay} · Status: Validated Locally (No Payment Collected)`;
+    }
+    if (downloadEl) {
+      const yaml = [
+        `# GuardRail CI Pilot Dossier (${dossier.dossierId})`,
+        `company: ${JSON.stringify(dossier.companyName)}`,
+        `email: ${JSON.stringify(dossier.workEmail)}`,
+        `tier: ${dossier.tierId}`,
+        `price_usd: ${dossier.priceUsd}`,
+        `repo_url: ${JSON.stringify(dossier.repoUrl)}`,
+        `kickoff_target: ${JSON.stringify(dossier.targetDate)}`,
+        `assertions:`,
+        ...this.synthesisResult.assertions.map(
+          (a) => `  - id: ${a.id}\n    category: ${a.category}\n    must_contain: ${JSON.stringify(a.mustContain)}`,
+        ),
+      ].join("\n");
+      downloadEl.href = `data:text/yaml;charset=utf-8,${encodeURIComponent(yaml)}`;
     }
     if (linkEl) {
       linkEl.href = dossier.checkoutUrl;

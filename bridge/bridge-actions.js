@@ -19,7 +19,7 @@ class BridgeActions {
     return {
       name: "get_workspace_state",
       description:
-        "Read GuardRail CI's public commercial tiers, USD pricing, refund guarantees, SLA notes, official PayPal Business checkout URL, GitHub CLI repository URL, and GitHub Issues support URL. Changes nothing. Call before answering about GuardRail CI pricing or guarantees.",
+        "Read GuardRail CI's public commercial tiers, USD pricing, refund guarantees, SLA notes, pilot kickoff request URL, GitHub repository URL, and GitHub Issues support URL. Changes nothing. Call before answering about GuardRail CI pricing or guarantees.",
       effect: "read",
       availability: "bridge",
       callerOrigins: BridgeActions.EVERY_SITE,

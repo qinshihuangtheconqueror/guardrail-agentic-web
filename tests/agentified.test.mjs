@@ -966,7 +966,7 @@ class AgentifiedSiteTest {
     }
     const readResult = await shared.get("get_workspace_state").execute();
     assert.equal(readResult.catalog.length, 4);
-    assert.ok(readResult.facts.checkoutUrl.includes("guardrail-ci"));
+    assert.ok(readResult.facts.checkoutUrl.includes("guardrail-agentic-web"));
     const synthResult = await shared.get("synthesize_golden_assertions").execute({
       domainName: "Bridge Docs",
       specText: "GET /v1/health responds 200 in 50ms. Pilot costs $790 USD.",

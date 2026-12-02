@@ -13,7 +13,7 @@ export class AssistantMount {
     submit_pilot_booking: {
       title: "Prepare this Paid Pilot scoping dossier?",
       sentence:
-        "GuardRail CI will prepare your validated scoping dossier and live PayPal Business checkout handoff link in this browser for the details below.",
+        "GuardRail CI will prepare your validated scoping dossier, downloadable guardrail.yml config, and GitHub kickoff issue link in this browser for the details below.",
       confirm: "Prepare the dossier",
       decline: "Don't prepare",
     },
@@ -143,7 +143,7 @@ export class AssistantMount {
         "Queued Assertions": String(check.assertionCount),
         "Est. Monthly Savings": `$${check.monthlySavingsUsd.toLocaleString("en-US")}/mo`,
         "Refund Guarantee": check.refundPolicy,
-        "Checkout Handoff": "Local scoping dossier -> PayPal Business URL",
+        "Deliverable": "Downloadable guardrail.yml + GitHub kickoff issue link",
       };
     }
     return {};
