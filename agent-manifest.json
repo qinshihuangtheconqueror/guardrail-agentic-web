@@ -1,0 +1,82 @@
+{
+  "brand": "GuardRail CI Assistant",
+  "networks": [
+    {
+      "name": "guardrail_ci",
+      "front_man": "guardrail_assistant",
+      "hocon": "./guardrail_ci.network.json",
+      "description": "Compare GuardRail CI tiers, compute RAG CI engineering ROI, synthesize Golden Q&A assertions from docs, and scope a 5-day Paid Pilot dossier.",
+      "tags": [
+        "agentified-website",
+        "ci-cd",
+        "rag-evaluation",
+        "developer-tools"
+      ],
+      "sample_queries": [
+        "Compare GuardRail CI tiers and what the $790 Paid Pilot includes",
+        "Calculate monthly ROI if we ship 40 prompt PRs a month at $120/hr saving 60 mins each",
+        "Synthesize 4 golden regression assertions from our API docs snippet",
+        "Select the 5-Day Paid Pilot and prepare a scoping dossier for Acme SaaS"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Local agents and page-local actions only. Public read-only bridge shares catalog, ROI calculation, and assertion synthesis."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "guardrail_ci",
+    "front_man": "guardrail_assistant",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#0f766e"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "guardrail_ci",
+        "front_man": "guardrail_assistant",
+        "aliases": [
+          "guardrail_ci",
+          "guardrail_assistant"
+        ],
+        "url": "guardrail_ci"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_workspace_state",
+      "calculate_regression_roi",
+      "synthesize_golden_assertions",
+      "configure_pilot_package",
+      "submit_pilot_booking"
+    ]
+  }
+}

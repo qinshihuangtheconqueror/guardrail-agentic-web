@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="GuardRail CI: automated RAG and LLM regression testing in GitHub Actions with an interactive ROI calculator, Golden Assertion Synthesizer, and Open Agentic Web assistant."
+    />
+    <title>GuardRail CI · Open Agentic Web Edition</title>
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="styles.css" />
+    <script type="module" src="script.js"></script>
+    <script type="module" src="site.js"></script>
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="#top">GuardRail <span>CI</span></a>
+      <nav aria-label="Main navigation">
+        <a href="#catalog">Pricing</a>
+        <a href="#calculator">ROI</a>
+        <a href="#synthesizer">Synthesizer</a>
+        <a href="#booking">Paid Pilot</a>
+        <a href="#trust">Trust</a>
+        <a href="#assistant">Ask GuardRail CI</a>
+      </nav>
+    </header>
+
+    <main id="top">
+      <section class="intro" aria-labelledby="welcome">
+        <p class="eyebrow">OPEN AGENTIC WEB CHALLENGE EDITION · MVP PROFILE 0.3</p>
+        <h1 id="welcome">Catch RAG hallucinations before every Pull Request merges.</h1>
+        <p>
+          Synthesize deterministic Golden Q&amp;A assertions from your Markdown docs or OpenAPI specs, estimate monthly engineering payroll savings, and scope a 5-day GitHub Actions Paid Pilot — manually or with the AI assistant below.
+        </p>
+      </section>
+
+      <section id="catalog" class="section" aria-labelledby="catalog-heading">
+        <h2 id="catalog-heading">Commercial Tiers &amp; Guarantees</h2>
+        <p id="catalog-note" class="section-note">
+          Four transparent USD tiers: $149 Starter Kit (instant CLI), $790 5-Day Turnkey Paid Pilot (50+ assertions delivered via Git PR), $1,950 Full AI Reliability Suite (150+ assertions), and $249/mo Continuous Drift Watch (cancel anytime).
+        </p>
+        <p id="sla-note" class="section-note">
+          The test harness runs inside your own GitHub Actions or GitLab CI runner using your own LLM keys; confidential code never leaves your pipeline. Paid Pilots carry a 100% refund if written acceptance criteria are not met.
+        </p>
+        <div id="tier-cards" class="tier-grid"></div>
+      </section>
+
+      <section id="calculator" class="section" aria-labelledby="calc-heading">
+        <h2 id="calc-heading">RAG Regression Engineering ROI Calculator</h2>
+        <p class="section-note">
+          Model senior engineering hours recovered by automating factual, citation, and JSON schema gates on every PR.
+        </p>
+        <div class="panel calc-layout">
+          <div class="form-grid">
+            <div class="field">
+              <label for="roi-prs">Monthly Doc / Prompt PRs</label>
+              <input id="roi-prs" name="monthlyPrs" type="number" min="1" max="5000" step="1" value="24" />
+            </div>
+            <div class="field">
+              <label for="roi-rate">Senior Engineer Rate ($ USD/hr)</label>
+              <input id="roi-rate" name="hourlyCostUsd" type="number" min="20" max="500" step="5" value="110" />
+            </div>
+            <div class="field">
+              <label for="roi-mins">Manual QA Minutes Saved / PR</label>
+              <input id="roi-mins" name="minutesSavedPerPr" type="number" min="5" max="480" step="5" value="75" />
+            </div>
+          </div>
+          <div class="action-row">
+            <button id="btn-calc-roi" class="btn-primary" type="button">Calculate Engineering ROI</button>
+          </div>
+          <p id="roi-error" class="form-error" role="alert" hidden></p>
+          <div id="roi-output" class="kpi-grid">
+            <div class="kpi-card">
+              <span class="kpi-label">Monthly Hours Saved</span>
+              <strong id="roi-hours">30 hrs</strong>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">Monthly Payroll Saved</span>
+              <strong id="roi-monthly-usd">$3,300</strong>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">Annualized Value</span>
+              <strong id="roi-annual-usd">$39,600</strong>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">Paid Pilot Payback</span>
+              <strong id="roi-payback-days">7 days</strong>
+            </div>
+          </div>
+          <p id="roi-recommendation" class="recommendation-note"></p>
+        </div>
+      </section>
+
+      <div class="workspace-layout">
+        <section id="synthesizer" class="section panel" aria-labelledby="synth-heading">
+          <h2 id="synth-heading">Golden Assertion Synthesizer</h2>
+          <p class="section-note">
+            Paste a Markdown policy, pricing excerpt, or OpenAPI route list to generate deterministic CI regression test cases right in your browser.
+          </p>
+          <div class="form-stack">
+            <div class="form-grid-2">
+              <div class="field">
+                <label for="synth-domain">Service / Docs Name</label>
+                <input id="synth-domain" name="domainName" type="text" maxlength="80" value="GuardRail CI Docs" />
+              </div>
+              <div class="field">
+                <label for="synth-count">Max Assertions (1–15)</label>
+                <input id="synth-count" name="maxCases" type="number" min="1" max="15" step="1" value="5" />
+              </div>
+            </div>
+            <div class="field">
+              <label for="synth-spec">Documentation or OpenAPI Excerpt</label>
+              <textarea id="synth-spec" name="specText" rows="6" maxlength="4000"># GuardRail CI API & Policy
+GET /v1/checks returns passing golden assertion counts and schema drift score in under 3 minutes.
+Paid Pilot includes 50 golden Q&A assertions delivered via GitHub PR within 5 business days for $790 USD.
+All RAG prompts execute inside the customer's own GitHub Actions runner without uploading secrets to external servers.
+Paid Pilot carries a 100% refund guarantee if agreed written acceptance criteria are not met.</textarea>
+            </div>
+            <div class="action-row">
+              <button id="btn-synthesize" class="btn-primary" type="button">Synthesize Golden Assertions</button>
+            </div>
+            <p id="synth-error" class="form-error" role="alert" hidden></p>
+            <p id="synth-summary" class="status-pill"></p>
+            <div id="synth-output" class="assertion-list"></div>
+          </div>
+        </section>
+
+        <section id="booking" class="section panel booking-panel" aria-labelledby="booking-heading">
+          <h2 id="booking-heading">Scope 5-Day Pilot &amp; Checkout Dossier</h2>
+          <div class="selected-summary">
+            <div>
+              <span class="meta-label">Selected Tier</span>
+              <strong id="selected-tier-name">5-Day Turnkey RAG Regression Paid Pilot</strong>
+            </div>
+            <div class="price-right">
+              <span class="meta-label">Price</span>
+              <strong id="selected-tier-price">$790</strong>
+            </div>
+          </div>
+          <p class="meta-sub">
+            Synthesized starter assertions queued: <strong id="booking-assertions-count">0</strong>
+          </p>
+          <form id="pilot-form" class="form-stack">
+            <div class="field">
+              <label for="pilot-tier">Commercial Tier</label>
+              <select id="pilot-tier" name="tierId">
+                <option value="entry_kit">Starter Kit CLI + GitHub Actions ($149)</option>
+                <option value="paid_pilot" selected>5-Day Turnkey RAG Regression Paid Pilot ($790)</option>
+                <option value="turnkey_suite">Full AI Reliability &amp; Guardrail Suite ($1,950)</option>
+                <option value="recurring_retainer">Continuous Drift Watch ($249/mo)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="company-name">Your Name &amp; Company</label>
+              <input id="company-name" name="companyName" type="text" maxlength="80" required placeholder="Alex Rivera · Acme SaaS" />
+            </div>
+            <div class="field">
+              <label for="work-email">Business Email (Receipt &amp; PR Invite)</label>
+              <input id="work-email" name="workEmail" type="email" maxlength="120" required placeholder="alex@acme.io" />
+            </div>
+            <div class="field">
+              <label for="repo-url">GitHub Repo or Public Docs URL (Optional)</label>
+              <input id="repo-url" name="repoUrl" type="url" maxlength="250" placeholder="https://github.com/org/docs-rag" />
+            </div>
+            <div class="field">
+              <label for="target-date">Preferred Kickoff Date (Optional)</label>
+              <input id="target-date" name="targetDate" type="date" />
+            </div>
+            <div class="field">
+              <label for="booking-notes">Acceptance Criteria / Notes (Optional)</label>
+              <textarea id="booking-notes" name="notes" rows="2" maxlength="300" placeholder="e.g., cover OpenAPI v2 auth & billing docs"></textarea>
+            </div>
+            <p id="pilot-error" class="form-error" role="alert" hidden></p>
+            <button id="btn-book-pilot" class="btn-primary btn-full" type="submit">
+              Prepare Pilot Dossier &amp; PayPal Checkout Link
+            </button>
+          </form>
+          <p id="pilot-status" class="visually-hidden" role="status"></p>
+        </section>
+      </div>
+
+      <section id="dossier-confirmation" class="confirmation" aria-labelledby="confirmation-heading" tabindex="-1" hidden>
+        <p class="eyebrow">PILOT SCOPING DOSSIER READY</p>
+        <h2 id="confirmation-heading">Verified Scoping Dossier Prepared</h2>
+        <p id="dossier-summary"></p>
+        <ul id="dossier-items"></ul>
+        <p id="dossier-total" class="dossier-total"></p>
+        <p class="checkout-note">
+          This static Open Agentic Web bundle prepares your validated scoping dossier locally in-browser. Complete payment capture securely on our live storefront:
+          <a id="dossier-checkout-link" href="https://qinshihuangtheconqueror.github.io/guardrail-ci/guardrail-ci/" target="_blank" rel="noopener noreferrer">
+            Open Live PayPal Business Checkout
+          </a>
+        </p>
+      </section>
+
+      <section id="trust" class="section trust" aria-labelledby="trust-heading">
+        <h2 id="trust-heading">Live Checkout, CLI &amp; Support</h2>
+        <p id="trust-note">
+          Operated by Money Cat Labs from Vietnam (GMT+7), serving global B2B engineering teams.
+        </p>
+        <p id="checkout-url-note">
+          Live PayPal Business Orders v2 Checkout &amp; Storefront:
+          <a href="https://qinshihuangtheconqueror.github.io/guardrail-ci/guardrail-ci/">https://qinshihuangtheconqueror.github.io/guardrail-ci/guardrail-ci/</a>
+        </p>
+        <p id="repo-url-note">
+          Open CLI &amp; GitHub Actions Workflow:
+          <a href="https://github.com/qinshihuangtheconqueror/guardrail-ci">https://github.com/qinshihuangtheconqueror/guardrail-ci</a>
+        </p>
+        <p id="support-note">
+          Support, billing, and data deletion inquiries: support@moneycat.local.
+        </p>
+      </section>
+
+      <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
+        <h2 id="assistant-heading">Ask GuardRail CI</h2>
+        <p>
+          Ask about pricing tiers, calculate ROI for your team, synthesize Golden Q&amp;A test assertions from docs, or configure and prepare a 5-Day Paid Pilot dossier.
+        </p>
+        <p class="assistant-note">
+          Your messages and this page's data go to the LLM provider you choose in the settings below. You confirm anything that cannot be undone before it happens.
+        </p>
+        <p id="assistant-status" role="status">
+          Connecting the assistant… If this message stays, the assistant could not load. You can still use the page directly.
+        </p>
+        <div id="agent-app">
+          <div data-ns-slot="header"></div>
+          <div class="assistant-tools">
+            <div data-ns-slot="agents"></div>
+            <details class="assistant-settings">
+              <summary>⚙ AI model settings</summary>
+              <div data-ns-slot="settings"></div>
+            </details>
+          </div>
+          <div data-ns-slot="chat"></div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      GuardRail CI · Money Cat Labs · Open Agentic Web MVP Profile 0.3 · Support: support@moneycat.local
+    </footer>
+  </body>
+</html>

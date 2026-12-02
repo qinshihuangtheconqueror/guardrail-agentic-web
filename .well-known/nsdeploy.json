@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "guardrail_ci",
+      "front_man": "guardrail_assistant",
+      "aliases": [
+        "guardrail_ci",
+        "guardrail_assistant"
+      ],
+      "url": "guardrail_ci"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}
