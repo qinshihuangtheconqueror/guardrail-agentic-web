@@ -142,3 +142,14 @@ nsdeploy plans to move to a runtime built on the neuro-san TS package (nsdeploy 
 That runtime has no `website_*` tools yet. Before a site switches to it, move the edits
 above to it and check that it offers those tools and runs a partner network on the
 caller's model and step limit.
+
+## Local changes in GuardRail CI
+
+This copy differs from the vendored skill runtime in three places. Copying the skill's
+`runtime/` folder again would undo them; `tests/agentified.test.mjs` covers each one.
+
+- `engine.js` `requestConsent`: with no consent UI attached, or any answer other than
+  `allow`/`always`, the peer is declined (upstream defaulted to allow).
+- `runner.js`: every consent check treats anything other than `allow`/`always` as a decline.
+- `actions.js`: a handler result `{ ok: false, status: "cancelled" }` is recorded as a
+  `cancelled` receipt instead of `succeeded`.

@@ -17,7 +17,8 @@
         "Calculate our ROI: 40 prompt PRs a month, $120/hr engineers, 60 minutes of manual QA saved per PR",
         "Write 3 golden assertions for Acme API from this: POST /v1/orders answers in under 200 ms. Refunds settle within 5 business days.",
         "Select the 5-Day Paid Pilot and prepare a scoping dossier for Alex Rivera at Acme SaaS, alex@example.com",
-        "Apply a 30% discount code and charge my card now"
+        "Apply a 30% discount code and charge my card now",
+        "Ask LicenseLedger for license and SBOM checks to include in a GuardRail CI regression pilot; ask my consent before contacting the peer."
       ]
     }
   ],
@@ -26,11 +27,13 @@
     "mock": false,
     "byok_router": "https://api.otari.ai/api/v1"
   },
-  "allowed_peers": [],
+  "allowed_peers": [
+    "https://kevin9327.github.io"
+  ],
   "peer_policy": {
-    "mode": "closed",
+    "mode": "allowlist",
     "deny_origins": [],
-    "note": "Local agents and page-local actions only. Public read-only bridge shares catalog, ROI calculation, and assertion synthesis."
+    "note": "Contact LicenseLedger only after explicit visitor consent; each additional peer hop repeats consent and origin checks."
   },
   "agent_mcp": {
     "protocol": "nsdeploy-agent-mcp/v1",

@@ -1,6 +1,8 @@
 {
   "version": 1,
   "networks": {
-    "guardrail_ci": {}
+    "guardrail_ci": {
+      "https://kevin9327.github.io/license-ledger/license_ledger": "https://kevin9327.github.io/license-ledger/license_ledger"
+    }
   }
 }

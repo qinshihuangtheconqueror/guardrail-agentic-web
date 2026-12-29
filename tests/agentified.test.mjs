@@ -14,6 +14,8 @@ import { StubElement } from "./stub_element.mjs";
 import { StubOption } from "./stub_option.mjs";
 import { ScriptedModel } from "./scripted_model.mjs";
 import { SiteData } from "../site-data.js";
+import { Engine, manifestAllowsPeer } from "../runtime/engine.js";
+import { parseHocon } from "../runtime/hocon.js";
 
 const NETWORK_NAME = "guardrail_ci";
 const READ_ACTION = "get_workspace_state";
@@ -47,6 +49,218 @@ const { AssistantMount } = await import("../site.js");
  * ScriptedModel.
  */
 class AgentifiedSiteTest {
+  static async answerWrite(run, label = "Approve", inspect = () => {}) {
+    const original = AssistantMount.openDialog;
+    let shown = false;
+    let inspectionError;
+    AssistantMount.openDialog = (content, resolve) => {
+      const dialog = original(content, resolve);
+      assert.equal(dialog, document.body.children.at(-1), "openDialog must return the dialog it opened.");
+      shown = true;
+      queueMicrotask(() => {
+        try {
+          inspect(dialog);
+        } catch (error) {
+          inspectionError = error;
+        } finally {
+          if (label === null) dialog.pressEscape();
+          else dialog.querySelectorAll("button").find((button) => button.textContent === label).dispatch("click");
+        }
+      });
+      return dialog;
+    };
+    try {
+      const result = await run();
+      if (inspectionError) throw inspectionError;
+      assert.equal(shown, true, "The write did not request pre-execution confirmation.");
+      return result;
+    } finally {
+      AssistantMount.openDialog = original;
+    }
+  }
+
+  static async testPeerWiring() {
+    const { manifest, config, network } = await AgentifiedSiteTest.load();
+    const peer = "https://kevin9327.github.io/license-ledger/license_ledger";
+    const links = JSON.parse(await readFile(new URL("../links.json", import.meta.url), "utf8"));
+    const source = parseHocon(await readFile(new URL("../guardrail_ci.hocon", import.meta.url), "utf8"));
+    assert.equal(SiteData.PEER_URL, peer);
+    assert.deepEqual(manifest.allowed_peers, [new URL(peer).origin]);
+    assert.equal(manifest.peer_policy.mode, "allowlist");
+    // imports describes URL-entry link slots; the compiler requires [] for direct URLs.
+    assert.deepEqual(manifest.linking.imports, []);
+    assert.equal(links.networks[NETWORK_NAME][peer], peer);
+    assert.deepEqual(source, config);
+    assert.ok(network.getAgentSpec(network.findFrontMan()).tools.includes(peer));
+    assert.equal(config.link_labels[peer], "LicenseLedger");
+    assert.ok(source.metadata.sample_queries.some((query) => /LicenseLedger.*consent/i.test(query)));
+    assert.deepEqual(source.metadata.sample_queries, manifest.networks[0].sample_queries);
+    assert.ok(manifestAllowsPeer(peer, manifest));
+    assert.equal(manifestAllowsPeer("https://unlisted.example/network", manifest), false);
+    const state = await AgentifiedSiteTest.readState(await AgentifiedSiteTest.registry());
+    assert.equal(state.facts.peerUrl, peer);
+  }
+
+  static async testPeerConsentBeforeFetch() {
+    const loaded = await AgentifiedSiteTest.load();
+    const registry = await AgentifiedSiteTest.registry();
+    const ctx = AgentifiedSiteTest.context(loaded, registry, new ScriptedModel([]), AgentifiedSiteTest.approve);
+    const engine = new Engine({ originUrl: BASE });
+    engine.top = { base: BASE, manifest: loaded.manifest };
+    const events = [];
+    const originalFetch = globalThis.fetch;
+    const peer = SiteData.PEER_URL;
+    globalThis.fetch = async (url) => {
+      events.push(`fetch:${url}`);
+      throw new Error("stopped after first authorized peer fetch");
+    };
+    ctx.resolveRemote = (url, chain, span) => engine.resolveRemote(url, chain, span, loaded.manifest);
+    ctx.requestConsent = (info) => engine.requestConsent(info);
+    try {
+      const table = await buildToolTable(ctx, loaded.network.getAgentSpec(ctx.frontMan), [], null);
+      const entry = [...table.toolByName.values()].find((tool) => tool.kind === "remote" && tool.url === peer);
+      assert.ok(entry);
+      assert.deepEqual(events, [], "Tool discovery must not fetch the peer.");
+      const args = { request: "Suggest public license and SBOM checks for a CI pilot." };
+      const declined = await dispatchToolCall(ctx, entry, args, null, []);
+      assert.match(declined, /declined/);
+      assert.deepEqual(events, [], "Missing consent UI must prevent all peer contact.");
+      let answer;
+      engine.onConsent = (info) => {
+        events.push("consent");
+        assert.equal(info.peerOrigin, new URL(peer).host);
+        assert.ok(info.requestText.includes("SBOM"));
+        return new Promise((resolve) => { answer = resolve; });
+      };
+      const pendingDecline = dispatchToolCall(ctx, entry, args, null, []);
+      await new Promise((resolve) => setImmediate(resolve));
+      assert.deepEqual(events, ["consent"]);
+      answer("decline");
+      assert.match(await pendingDecline, /declined/);
+      assert.deepEqual(events, ["consent"]);
+      const pendingApprove = dispatchToolCall(ctx, entry, args, null, []);
+      await new Promise((resolve) => setImmediate(resolve));
+      assert.deepEqual(events, ["consent", "consent"]);
+      answer("allow");
+      await assert.rejects(pendingApprove, /first authorized peer fetch/);
+      assert.deepEqual(events, ["consent", "consent", "fetch:https://kevin9327.github.io/license-ledger/agent-manifest.json"]);
+      engine.onConsent = async () => undefined;
+      assert.equal(await engine.requestConsent({ peerOrigin: new URL(peer).host }), "decline");
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+  }
+
+  static async testAbortedReviewChangesNothing() {
+    const registry = await AgentifiedSiteTest.registry();
+    const before = await AgentifiedSiteTest.readState(registry);
+    const pageBefore = document.snapshot();
+    const ledger = document.getElementById("agent-activity");
+    const firstEntry = ledger.children[0];
+    const [{ entry, args }] = registry.prepare({
+      kind: "action",
+      action: AgentifiedSiteTest.ref(registry, "calculate_regression_roi"),
+      arguments: { monthlyPrs: 77, hourlyCostUsd: 120, minutesSavedPerPr: 30 },
+    });
+    const controller = new AbortController();
+    const original = AssistantMount.openDialog;
+    let dialog;
+    AssistantMount.openDialog = (content, resolve) => {
+      dialog = original(content, resolve);
+      // The runtime times out while the visitor is still looking at the review.
+      queueMicrotask(() => controller.abort());
+      return dialog;
+    };
+    try {
+      const result = await entry.execute(args, { signal: controller.signal });
+      assert.equal(result.status, "cancelled");
+      assert.equal(dialog.open, false, "An aborted action must close its review dialog.");
+      assert.deepEqual(await AgentifiedSiteTest.readState(registry), before);
+      assert.deepEqual(document.snapshot(), pageBefore);
+      assert.equal(ledger.children[0], firstEntry);
+      // Already aborted: no review opens at all.
+      dialog = undefined;
+      const late = await entry.execute(args, { signal: controller.signal });
+      assert.equal(late.status, "cancelled");
+      assert.equal(dialog, undefined, "An already-aborted action must not open a review.");
+    } finally {
+      AssistantMount.openDialog = original;
+    }
+  }
+
+  static async testWriteGate(name, args, decision) {
+    const loaded = await AgentifiedSiteTest.load();
+    const registry = await AgentifiedSiteTest.registry();
+    const ctx = AgentifiedSiteTest.context(loaded, registry, new ScriptedModel([]), AgentifiedSiteTest.approve);
+    const entry = await AgentifiedSiteTest.tool(loaded, ctx, name);
+    const before = await AgentifiedSiteTest.readState(registry);
+    const pageBefore = document.snapshot();
+    const ledger = document.getElementById("agent-activity");
+    const firstEntry = ledger.children[0];
+    const receipt = await AgentifiedSiteTest.answerWrite(() => dispatchToolCall(ctx, entry, args, null, []), decision, (dialog) => {
+      assert.deepEqual(document.snapshot(), pageBefore, "The write mutated the page before approval.");
+      assert.equal(dialog.getAttribute("aria-labelledby"), dialog.querySelector("h2").id);
+      assert.equal(dialog.getAttribute("aria-describedby"), dialog.querySelector("p").id);
+      assert.equal(dialog.querySelectorAll("button")[1].focused, true, "Focus must start on Decline.");
+      assert.equal(dialog.querySelector("pre").textContent, `${name} on ${BASE} (write)\n${JSON.stringify(args, null, 2)}`);
+    });
+    if (decision !== "Approve") {
+      assert.equal(receipt.status, "cancelled");
+      assert.equal(receipt.result.status, "cancelled");
+      assert.deepEqual(await AgentifiedSiteTest.readState(registry), before);
+      assert.deepEqual(document.snapshot(), pageBefore);
+      assert.equal(ledger.children[0], firstEntry);
+      return;
+    }
+    assert.equal(receipt.status, "succeeded");
+    assert.equal(receipt.result.ok, true);
+    const after = await AgentifiedSiteTest.readState(registry);
+    assert.equal(after.version, before.version + 1);
+    assert.notDeepEqual(after, before);
+    assert.notDeepEqual(document.snapshot(), pageBefore);
+    assert.notEqual(ledger.children[0], firstEntry);
+    assert.equal(ledger.children[0].querySelector("code").textContent, `website_${name}(${JSON.stringify(args)})`);
+    const undo = ledger.children[0].querySelector("button");
+    assert.equal(undo.textContent, "Undo");
+    undo.dispatch("click");
+    const restored = await AgentifiedSiteTest.readState(registry);
+    assert.deepEqual({ ...restored, version: before.version }, before);
+    assert.equal(restored.version, before.version + 2);
+    assert.equal(undo.disabled, true);
+    assert.equal(undo.textContent, "Undone");
+  }
+
+  static async testConcurrentWriteReviews() {
+    const loaded = await AgentifiedSiteTest.load();
+    const registry = await AgentifiedSiteTest.registry();
+    const ctx = AgentifiedSiteTest.context(loaded, registry, new ScriptedModel([]), AgentifiedSiteTest.approve);
+    const entry = await AgentifiedSiteTest.tool(loaded, ctx, WRITE_ACTION);
+    const before = await AgentifiedSiteTest.readState(registry);
+    const pageBefore = document.snapshot();
+    const original = AssistantMount.openDialog;
+    let opened = 0;
+    AssistantMount.openDialog = (content, resolve) => {
+      assert.equal(document.body.children.some((child) => child.tag === "dialog" && child.open), false);
+      opened += 1;
+      return original(content, resolve);
+    };
+    try {
+      const first = dispatchToolCall(ctx, entry, { tierId: "entry_kit" }, null, []);
+      const second = dispatchToolCall(ctx, entry, { tierId: "turnkey_suite" }, null, []);
+      await new Promise((resolve) => setImmediate(resolve));
+      assert.equal(opened, 1, "Parallel tools must wait for the current modal.");
+      document.body.children.at(-1).pressEscape();
+      assert.equal((await first).status, "cancelled");
+      await new Promise((resolve) => setImmediate(resolve));
+      assert.equal(opened, 2);
+      document.body.children.at(-1).pressEscape();
+      assert.equal((await second).status, "cancelled");
+      assert.deepEqual(await AgentifiedSiteTest.readState(registry), before);
+      assert.deepEqual(document.snapshot(), pageBefore);
+    } finally {
+      AssistantMount.openDialog = original;
+    }
+  }
   /**
    * Read the published network and manifest.
    *
@@ -267,7 +481,7 @@ class AgentifiedSiteTest {
         tierId: "turnkey_suite",
       },
     });
-    await registry.execute(plan, AgentifiedSiteTest.approve, "test-arrange");
+    await AgentifiedSiteTest.answerWrite(() => registry.execute(plan, AgentifiedSiteTest.approve, "test-arrange"));
   }
 
   /**
@@ -391,7 +605,7 @@ class AgentifiedSiteTest {
     // A partner network gets the reads its site's bridge shares, so the old peer rules,
     // which told it that it had no tools, are gone.
     assert.ok(!instructions.includes("When you have no website_* tools"), "Delete {peer_rules}: the template no longer has it.");
-    assert.equal(loaded.manifest.peer_policy.mode, "closed", "Keep peer_policy closed: the runtime then calls only the origins in allowed_peers.");
+    assert.equal(loaded.manifest.peer_policy.mode, "allowlist", "Only declared peer origins may be contacted.");
     // The partner rules stay exactly when the front agent calls a partner site.
     let callsPartner = false;
     for (const ref of front.tools || []) {
@@ -537,9 +751,9 @@ class AgentifiedSiteTest {
     const entry = await AgentifiedSiteTest.tool(loaded, ctx, WRITE_ACTION);
     const before = await AgentifiedSiteTest.readState(registry);
     AgentifiedSiteTest.clearFocus();
-    const receipt = await dispatchToolCall(ctx, entry, {
+    const receipt = await AgentifiedSiteTest.answerWrite(() => dispatchToolCall(ctx, entry, {
       tierId: "entry_kit",
-    }, null, []);
+    }, null, []));
     assert.equal(receipt.status, "succeeded");
     assert.notEqual(receipt.result.ok, false, receipt.result.reason);
     // The visitor may be typing in the chat, so only the page's own handlers move focus.
@@ -904,11 +1118,11 @@ class AgentifiedSiteTest {
 
     const roiTool = await AgentifiedSiteTest.tool(loaded, ctx, "calculate_regression_roi");
     assert.ok(roiTool, "website_calculate_regression_roi should be available.");
-    const roiReceipt = await dispatchToolCall(ctx, roiTool, {
+    const roiReceipt = await AgentifiedSiteTest.answerWrite(() => dispatchToolCall(ctx, roiTool, {
       monthlyPrs: 40,
       hourlyCostUsd: 120,
       minutesSavedPerPr: 60,
-    }, null, []);
+    }, null, []));
     assert.equal(roiReceipt.status, "succeeded");
     assert.equal(roiReceipt.result.ok, true);
     assert.equal(roiReceipt.result.roi.monthlySavingsUsd, 4800);
@@ -916,11 +1130,11 @@ class AgentifiedSiteTest {
 
     const synthTool = await AgentifiedSiteTest.tool(loaded, ctx, "synthesize_golden_assertions");
     assert.ok(synthTool, "website_synthesize_golden_assertions should be available.");
-    const synthReceipt = await dispatchToolCall(ctx, synthTool, {
+    const synthReceipt = await AgentifiedSiteTest.answerWrite(() => dispatchToolCall(ctx, synthTool, {
       domainName: "Acme API",
       specText: "# Orders API\nPOST /v1/orders requires idempotency key.\nSLA uptime target is 99.9% within 200ms.",
       maxCases: 4,
-    }, null, []);
+    }, null, []));
     assert.equal(synthReceipt.status, "succeeded");
     assert.equal(synthReceipt.result.ok, true);
     assert.equal(synthReceipt.result.count, 2);
@@ -1018,6 +1232,19 @@ class AgentifiedSiteTest {
   }
 }
 
+test("peer URL, allowlist and sample consultation agree across published artifacts", AgentifiedSiteTest.testPeerWiring);
+test("peer contact waits for explicit consent and a missing handler declines", AgentifiedSiteTest.testPeerConsentBeforeFetch);
+test("concurrent writes show one modal at a time and can both be declined", AgentifiedSiteTest.testConcurrentWriteReviews);
+for (const [name, args] of [
+  ["calculate_regression_roi", { monthlyPrs: 91, hourlyCostUsd: 140, minutesSavedPerPr: 45 }],
+  ["synthesize_golden_assertions", { domainName: "Approval Test", specText: "GET /v2/checks responds within 180 ms.", maxCases: 1 }],
+  ["configure_pilot_package", { tierId: "recurring_retainer" }],
+]) {
+  for (const decision of ["Decline", null, "Approve"]) {
+    test(`${name}: ${decision ?? "Escape"} preserves state or records an undoable write`, () => AgentifiedSiteTest.testWriteGate(name, args, decision));
+  }
+}
+
 test("network is valid, has no demo mode and keeps its grounding and partner rules", AgentifiedSiteTest.testNetworkIsValid);
 test("agentTools are local-only page actions or shared bridge actions, with no TODO left", AgentifiedSiteTest.testActionsMatchManifest);
 test("a shared write lists exact callers, never \"*\"", AgentifiedSiteTest.testSharedWritesListExactCallers);
@@ -1046,6 +1273,7 @@ test("golden assertions are non-tautological and reject heading-only specs", () 
     false,
   );
 });
+test("a write whose action is aborted closes its review and changes nothing", AgentifiedSiteTest.testAbortedReviewChangesNothing);
 test("the write tool changes the state and refuses an unknown ID", AgentifiedSiteTest.testWriteActionChangesState);
 test("ROI calculator and Golden Assertion Synthesizer tools mutate page state cleanly", AgentifiedSiteTest.testRoiAndSynthesizerActions);
 test("public bridge exposes only safe read actions", AgentifiedSiteTest.testBridgeExposesPublicReadsOnly);

@@ -153,6 +153,37 @@ export class App {
     };
   }
 
+  async confirmAgentWrite(action, args, signal) {
+    if (signal?.aborted) {
+      return false;
+    }
+    // Load after startup: site.js itself waits for the action module while booting.
+    const { AssistantMount } = await import("./site.js");
+    const descriptions = {
+      calculate_regression_roi: "Update the ROI calculator",
+      synthesize_golden_assertions: "Replace the Golden Q&A assertions",
+      configure_pilot_package: "Change the selected pilot package",
+    };
+    return new Promise((resolve) => {
+      const previousFocus = document.activeElement;
+      const dialog = AssistantMount.openDialog({
+        title: `${descriptions[action]}?`,
+        sentence: "GuardRail CI will update this page in your browser. Review the exact arguments below. You can undo an approved change in Agent Activity.",
+        confirm: "Approve",
+        decline: "Decline",
+        details: {},
+        exact: `${action} on ${new URL(document.URL).origin} (write)\n${JSON.stringify(args, null, 2)}`,
+      }, resolve);
+      // Native Escape closes with no confirm value; every other close also declines.
+      dialog.addEventListener("cancel", () => dialog.close("decline"));
+      dialog.addEventListener("close", () => previousFocus?.focus());
+      // If the runtime gives up on this action (timeout or stop), the review must not outlive it.
+      signal?.addEventListener("abort", () => dialog.open && dialog.close("decline"), { once: true });
+      // openDialog appends Approve, then Decline.
+      dialog.querySelectorAll("button")[1].focus();
+    });
+  }
+
   /**
    * Record an assistant write or confirmed booking in the visible #agent-activity ledger,
    * with a one-click Undo button for reversible writes (Open Agentic Web Spec §3.1).
@@ -246,6 +277,7 @@ export class App {
       },
       latestDossier: this.latestDossier ? { ...this.latestDossier } : null,
       facts: {
+        peerUrl: SiteData.PEER_URL,
         checkoutUrl: SiteData.CHECKOUT_URL,
         repoUrl: SiteData.REPO_URL,
         supportUrl: SiteData.SUPPORT_URL,

@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta
       name="description"
-      content="GuardRail CI: automated RAG and LLM regression testing in GitHub Actions with an interactive ROI calculator, Cloze Golden Assertion Synthesizer, and Open Agentic Web assistant."
+      content="GuardRail CI: a peer-callable Cloze Golden Regression Assertion Synthesizer for RAG and LLM CI, plus a Cross-Site CI Audit Hub that consults LicenseLedger for license, SBOM and CVE guidance only after visitor consent."
     />
     <title>GuardRail CI · Open Agentic Web Edition</title>
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
@@ -17,10 +17,11 @@
     <header>
       <a class="brand" href="#top">GuardRail <span>CI</span></a>
       <nav aria-label="Main navigation">
-        <a href="#catalog">Pricing</a>
-        <a href="#calculator">ROI</a>
         <a href="#synthesizer">Synthesizer</a>
-        <a href="#booking">Paid Pilot</a>
+        <a href="#audit-hub">Audit Hub</a>
+        <a href="#calculator">ROI</a>
+        <a href="#catalog">Plans</a>
+        <a href="#booking">Pilot scoping</a>
         <a href="#trust">Trust</a>
         <a href="#assistant">Ask GuardRail CI</a>
       </nav>
@@ -28,79 +29,25 @@
 
     <main id="top">
       <section class="intro" aria-labelledby="welcome">
-        <p class="eyebrow">OPEN AGENTIC WEB CHALLENGE EDITION · MVP PROFILE 0.3</p>
-        <h1 id="welcome">Catch RAG hallucinations before every Pull Request merges.</h1>
+        <p class="eyebrow">OPEN AGENTIC WEB CHALLENGE EDITION · MVP PROFILE 0.3 · PEER-CALLABLE</p>
+        <h1 id="welcome">Turn your docs into regression assertions that any agent can call.</h1>
         <p>
-          Synthesize non-tautological, cloze-masked Golden Q&amp;A assertions from your Markdown docs or OpenAPI specs, estimate monthly engineering payroll savings, and scope a 5-day GitHub Actions Paid Pilot — manually or with the in-page AI assistant.
+          The Cloze Golden Regression Assertion Synthesizer turns a Markdown or OpenAPI excerpt into cloze-masked Golden Q&amp;A test cases, in your browser, so a model cannot pass by echoing the question. Other Open Agentic Web sites can call it through a public, read-only bridge.
+        </p>
+        <p>
+          The Cross-Site CI Audit Hub lets the assistant ask LicenseLedger, a separate agentic site, for license, SBOM and CVE guidance. Nothing is sent to LicenseLedger until you approve a consent card. Use everything here by hand, or with the in-page assistant.
         </p>
         <div class="hero-actions">
-          <a class="btn-cta" href="#assistant">Try the in-page AI Assistant ↓</a>
-          <a class="btn-cta-secondary" href="#synthesizer">Synthesize Golden Assertions</a>
-        </div>
-      </section>
-
-      <section id="catalog" class="section" aria-labelledby="catalog-heading">
-        <h2 id="catalog-heading">Commercial Tiers &amp; Guarantees</h2>
-        <p id="catalog-note" class="section-note">
-          Four transparent USD tiers: $149 Starter Kit (instant CLI), $790 5-Day Turnkey Paid Pilot (50+ assertions delivered via Git PR), $1,950 Full AI Reliability Suite (150+ assertions), and $249/mo Continuous Drift Watch (cancel anytime).
-        </p>
-        <p id="sla-note" class="section-note">
-          The test harness runs inside your own GitHub Actions or GitLab CI runner using your own LLM keys; confidential code never leaves your pipeline. Paid Pilots carry a 100% refund if written acceptance criteria are not met.
-        </p>
-        <div id="tier-cards" class="tier-grid"></div>
-      </section>
-
-      <section id="calculator" class="section" aria-labelledby="calc-heading">
-        <h2 id="calc-heading">RAG Regression Engineering ROI Calculator</h2>
-        <p class="section-note">
-          Model senior engineering hours recovered by automating factual, citation, and JSON schema gates on every PR.
-        </p>
-        <div class="panel calc-layout">
-          <div class="form-grid">
-            <div class="field">
-              <label for="roi-prs">Monthly Doc / Prompt PRs</label>
-              <input id="roi-prs" name="monthlyPrs" type="number" min="1" max="5000" step="1" value="24" />
-            </div>
-            <div class="field">
-              <label for="roi-rate">Senior Engineer Rate ($ USD/hr)</label>
-              <input id="roi-rate" name="hourlyCostUsd" type="number" min="20" max="500" step="5" value="110" />
-            </div>
-            <div class="field">
-              <label for="roi-mins">Manual QA Minutes Saved / PR</label>
-              <input id="roi-mins" name="minutesSavedPerPr" type="number" min="5" max="480" step="5" value="75" />
-            </div>
-          </div>
-          <div class="action-row">
-            <button id="btn-calc-roi" class="btn-primary" type="button">Calculate Engineering ROI</button>
-          </div>
-          <p id="roi-error" class="form-error" role="alert" hidden></p>
-          <div id="roi-output" class="kpi-grid">
-            <div class="kpi-card">
-              <span class="kpi-label">Monthly Hours Saved</span>
-              <strong id="roi-hours">30 hrs</strong>
-            </div>
-            <div class="kpi-card">
-              <span class="kpi-label">Monthly Payroll Saved</span>
-              <strong id="roi-monthly-usd">$3,300</strong>
-            </div>
-            <div class="kpi-card">
-              <span class="kpi-label">Annualized Value</span>
-              <strong id="roi-annual-usd">$39,600</strong>
-            </div>
-            <div class="kpi-card">
-              <span class="kpi-label">Paid Pilot Payback</span>
-              <strong id="roi-payback-days">7 days</strong>
-            </div>
-          </div>
-          <p id="roi-recommendation" class="recommendation-note"></p>
+          <a class="btn-cta" href="#synthesizer">Synthesize assertions</a>
+          <a class="btn-cta-secondary" href="#audit-hub">How the Audit Hub works</a>
         </div>
       </section>
 
       <div class="workspace-layout">
         <section id="synthesizer" class="section panel" aria-labelledby="synth-heading">
-          <h2 id="synth-heading">Cloze Golden Assertion Synthesizer</h2>
+          <h2 id="synth-heading">Cloze Golden Regression Assertion Synthesizer</h2>
           <p class="section-note">
-            Paste a Markdown policy, pricing excerpt, or OpenAPI route list to generate deterministic cloze-masked CI regression test cases right in your browser.
+            Paste a Markdown policy, pricing excerpt, or OpenAPI route list to generate deterministic cloze-masked CI regression test cases right in your browser. Each expected answer is copied from your text and masked out of the question. Partner sites' agents can call the same synthesizer through the read-only bridge.
           </p>
           <div class="form-stack">
             <div class="form-grid-2">
@@ -132,7 +79,10 @@ Paid Pilot carries a 100% refund guarantee if agreed written acceptance criteria
         </section>
 
         <section id="booking" class="section panel booking-panel" aria-labelledby="booking-heading">
-          <h2 id="booking-heading">Scope 5-Day Pilot &amp; Checkout Dossier</h2>
+          <h2 id="booking-heading">Optional: Pilot Scoping Dossier</h2>
+          <p class="meta-sub">
+            If you want GuardRail CI to set this up in your own CI, prepare a scoping dossier here. The form takes no payment and sends nothing: the dossier stays in your browser until you choose to open the GitHub kickoff issue.
+          </p>
           <div class="selected-summary">
             <div>
               <span class="meta-label">Selected Tier</span>
@@ -201,6 +151,79 @@ Paid Pilot carries a 100% refund guarantee if agreed written acceptance criteria
         </p>
       </section>
 
+      <section id="audit-hub" class="section" aria-labelledby="audit-hub-heading">
+        <h2 id="audit-hub-heading">Cross-Site CI Audit Hub</h2>
+        <p class="section-note">
+          Regression assertions cover what your RAG app says. License, SBOM and CVE checks cover what it ships. GuardRail CI links to LicenseLedger for the second part instead of rebuilding it.
+        </p>
+        <ol class="hub-steps">
+          <li>Ask the assistant about license compliance, SBOM or CVE checks for your CI pilot.</li>
+          <li>Your browser shows a consent card that names LicenseLedger's origin (<code>kevin9327.github.io</code>) and the start of the request. If you decline, or no consent card can be shown, nothing is sent and the assistant continues without it.</li>
+          <li>After you approve, LicenseLedger's published agent runs in this browser with the model you chose. Your AI key goes only to your model provider, never to LicenseLedger.</li>
+          <li>Its answer comes back as data with a link to <a href="https://kevin9327.github.io/license-ledger/">LicenseLedger</a>. Requests stay short and generic: never paste private code, documents or credentials for a peer.</li>
+        </ol>
+        <p class="section-note">
+          Other agentic sites can call GuardRail CI too: its bridge shares three read-only actions (workspace facts, ROI calculation and assertion synthesis) and never exposes this page's selections or writes.
+        </p>
+      </section>
+
+      <section id="calculator" class="section" aria-labelledby="calc-heading">
+        <h2 id="calc-heading">RAG Regression Engineering ROI Calculator</h2>
+        <p class="section-note">
+          Model senior engineering hours recovered by automating factual, citation, and JSON schema gates on every PR.
+        </p>
+        <div class="panel calc-layout">
+          <div class="form-grid">
+            <div class="field">
+              <label for="roi-prs">Monthly Doc / Prompt PRs</label>
+              <input id="roi-prs" name="monthlyPrs" type="number" min="1" max="5000" step="1" value="24" />
+            </div>
+            <div class="field">
+              <label for="roi-rate">Senior Engineer Rate ($ USD/hr)</label>
+              <input id="roi-rate" name="hourlyCostUsd" type="number" min="20" max="500" step="5" value="110" />
+            </div>
+            <div class="field">
+              <label for="roi-mins">Manual QA Minutes Saved / PR</label>
+              <input id="roi-mins" name="minutesSavedPerPr" type="number" min="5" max="480" step="5" value="75" />
+            </div>
+          </div>
+          <div class="action-row">
+            <button id="btn-calc-roi" class="btn-primary" type="button">Calculate Engineering ROI</button>
+          </div>
+          <p id="roi-error" class="form-error" role="alert" hidden></p>
+          <div id="roi-output" class="kpi-grid">
+            <div class="kpi-card">
+              <span class="kpi-label">Monthly Hours Saved</span>
+              <strong id="roi-hours">30 hrs</strong>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">Monthly Payroll Saved</span>
+              <strong id="roi-monthly-usd">$3,300</strong>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">Annualized Value</span>
+              <strong id="roi-annual-usd">$39,600</strong>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">Paid Pilot Payback</span>
+              <strong id="roi-payback-days">7 days</strong>
+            </div>
+          </div>
+          <p id="roi-recommendation" class="recommendation-note"></p>
+        </div>
+      </section>
+
+      <section id="catalog" class="section" aria-labelledby="catalog-heading">
+        <h2 id="catalog-heading">Plans &amp; Guarantees</h2>
+        <p id="catalog-note" class="section-note">
+          Four transparent USD tiers: $149 Starter Kit (instant CLI), $790 5-Day Turnkey Paid Pilot (50+ assertions delivered via Git PR), $1,950 Full AI Reliability Suite (150+ assertions), and $249/mo Continuous Drift Watch (cancel anytime).
+        </p>
+        <p id="sla-note" class="section-note">
+          The test harness runs inside your own GitHub Actions or GitLab CI runner using your own LLM keys; confidential code never leaves your pipeline. Paid Pilots carry a 100% refund if written acceptance criteria are not met.
+        </p>
+        <div id="tier-cards" class="tier-grid"></div>
+      </section>
+
       <section id="trust" class="section trust" aria-labelledby="trust-heading">
         <h2 id="trust-heading">Open-Source Bundle, CLI &amp; Support</h2>
         <p id="trust-note">
@@ -223,10 +246,10 @@ Paid Pilot carries a 100% refund guarantee if agreed written acceptance criteria
       <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
         <h2 id="assistant-heading">Ask GuardRail CI</h2>
         <p>
-          Ask about pricing tiers, calculate ROI for your team, synthesize Golden Q&amp;A test assertions from docs, or configure and prepare a 5-Day Paid Pilot dossier.
+          Synthesize Golden Q&amp;A test assertions from your docs, ask for license, SBOM or CVE guidance from LicenseLedger (after your consent), calculate ROI for your team, or compare plans and prepare a pilot scoping dossier.
         </p>
         <p class="assistant-note">
-          Your messages and this page's data go to the LLM provider you choose in the settings below. You confirm anything that cannot be undone before it happens. No API key? Every calculator, synthesizer, and scoping form above works directly by hand.
+          Your messages and this page's data go to the LLM provider you choose in the settings below. Before the assistant changes anything on this page, a dialog shows the exact action and arguments; Decline is selected by default, and declining changes nothing. Approved changes appear below with Undo. Contacting another site needs your approval on a consent card first. No API key? Every calculator, synthesizer, and scoping form above works directly by hand.
         </p>
         <p id="assistant-status" role="status">
           Connecting the assistant… If this message stays, the assistant could not load. You can still use the page directly.

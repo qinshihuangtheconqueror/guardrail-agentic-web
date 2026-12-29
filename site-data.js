@@ -6,6 +6,7 @@
  * (script.js) and the headless bridge frame (bridge/bridge-actions.js) can import it safely.
  */
 export class SiteData {
+  static PEER_URL = "https://kevin9327.github.io/license-ledger/license_ledger";
   static CHECKOUT_URL = "https://github.com/qinshihuangtheconqueror/guardrail-agentic-web/issues/new?title=Paid+Pilot+Kickoff+Request";
   static REPO_URL = "https://github.com/qinshihuangtheconqueror/guardrail-agentic-web";
   static SUPPORT_URL = "https://github.com/qinshihuangtheconqueror/guardrail-agentic-web/issues";

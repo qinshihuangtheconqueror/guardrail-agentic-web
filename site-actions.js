@@ -6,6 +6,8 @@ import { SiteData } from "./site-data.js";
  * Only actions listed in agent-manifest.json's actions.agentTools become website_<name> tools.
  */
 class SiteActions {
+  static writeTail = Promise.resolve();
+
   static registerActions(actions) {
     actions.register(SiteActions.readStateAction());
     actions.register(SiteActions.calculateRoiAction());
@@ -19,6 +21,29 @@ class SiteActions {
    * #agent-activity ledger, with one-click Undo for reversible writes (Spec §3.1).
    */
   static traced(name, fn) {
+    if (name !== "submit_pilot_booking") {
+      return (args, { signal } = {}) => {
+        // Freeze the reviewed payload across the asynchronous visitor decision.
+        const exactArgs = JSON.parse(JSON.stringify(args));
+        const run = async () => {
+          const approved = await App.page.confirmAgentWrite(name, exactArgs, signal);
+          // A late approval after the runtime timed out must not change the page.
+          if (!approved || signal?.aborted) {
+            return { ok: false, status: "cancelled", reason: "Visitor declined; nothing changed." };
+          }
+          const undo = App.page.snapshotForUndo();
+          const result = fn(exactArgs);
+          if (result && result.ok !== false) {
+            App.page.logAgentChange(name, exactArgs, undo);
+          }
+          return result;
+        };
+        // Model tools can run in parallel; show only one write review at a time.
+        const pending = SiteActions.writeTail.then(run);
+        SiteActions.writeTail = pending.then(() => undefined, () => undefined);
+        return pending;
+      };
+    }
     return (args) => {
       const undo = name === "submit_pilot_booking" ? null : App.page.snapshotForUndo();
       const result = fn(args);

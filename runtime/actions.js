@@ -145,7 +145,7 @@ export class ActionRegistry {
           new Promise((_, reject) => { timer = setTimeout(() => { controller.abort(); reject(new Error("Action timed out; outcome unknown. Check the site before retrying.")); }, entry.timeoutMs); }),
         ]));
         if (entry.outputSchema) validateData(entry.outputSchema, result, "result");
-        receipts.push({ action: entry.ref, requestId, status: "succeeded", result });
+        receipts.push({ action: entry.ref, requestId, status: result?.status === "cancelled" && result.ok === false ? "cancelled" : "succeeded", result });
       } catch (error) {
         // The server may have committed before the connection failed. Never retry.
         receipts.push({ action: entry.ref, requestId, status: "unknown", error: String(error.message || error) });

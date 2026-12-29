@@ -176,7 +176,7 @@ export async function buildToolTable(ctx, spec, chain, parentSpan) {
           requestText: "(discover available tools)",
           est: { totalTokens: 0, costText: ctx.mock ? "$0.00 (mock)" : "metadata only" },
         });
-        if (decision === "decline") {
+        if (decision !== "allow" && decision !== "always") {
           ctx.trace.note("consent", { parent: parentSpan, origin: ctx.displayOrigin, peerOrigin: host, phase: "discover", decision: "declined" });
           continue;
         }
@@ -419,7 +419,7 @@ export async function dispatchToolCall(ctx, entry, args, parentSpan, chain) {
         requestText,
         est: { totalTokens: Math.round((requestText.length + 80) / 4), costText: ctx.mock ? "$0.00 (mock)" : null },
       });
-      if (decision === "decline") {
+      if (decision !== "allow" && decision !== "always") {
         ctx.trace.note("consent", { parent: parentSpan, origin: ctx.displayOrigin, peerOrigin: host, phase: "call", decision: "declined" });
         return `The user declined to send this request to ${host}. Continue without it.`;
       }
@@ -446,7 +446,7 @@ export async function dispatchToolCall(ctx, entry, args, parentSpan, chain) {
       const decision = await ctx.requestConsent?.({
         kind: "network", peerLabel: entry.label || host, peerOrigin: host, requestText, est,
       });
-      if (decision === "decline") {
+      if (decision !== "allow" && decision !== "always") {
         ctx.trace.note("consent", { parent: parentSpan, origin: ctx.displayOrigin, peerOrigin: host, decision: "declined" });
         return `The user declined to contact ${host}. Proceed without it and note that to the user.`;
       }

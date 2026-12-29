@@ -9,6 +9,8 @@ export class AssistantMount {
   static GREETING =
     "I can explain GuardRail CI tiers and guarantees, calculate engineering ROI for your PR volume, synthesize Golden Q&A assertions from your docs, or prepare a 5-day Paid Pilot dossier.";
 
+  static GATED_WRITES = ["calculate_regression_roi", "synthesize_golden_assertions", "configure_pilot_package"];
+
   static DIALOGS = {
     submit_pilot_booking: {
       title: "Prepare this Paid Pilot scoping dossier?",
@@ -74,6 +76,10 @@ export class AssistantMount {
       }
     }
     const own = items.length === 1 && items[0].origin === pageOrigin;
+    if (own && AssistantMount.GATED_WRITES.includes(items[0].action)) {
+      // The action itself opens the pre-write dialog with the exact arguments; one review is enough.
+      return true;
+    }
     if (own && Object.hasOwn(AssistantMount.DIALOGS, items[0].action)) {
       const content = AssistantMount.dialogContent(items[0]);
       if (content.refusal) {
@@ -159,7 +165,9 @@ export class AssistantMount {
     heading.tabIndex = -1;
     heading.autofocus = true;
     const sentence = document.createElement("p");
+    sentence.id = "assistant-review-description";
     sentence.textContent = content.sentence;
+    dialog.setAttribute("aria-describedby", sentence.id);
     dialog.append(heading, sentence);
 
     const exact = document.createElement("details");
@@ -197,6 +205,7 @@ export class AssistantMount {
     dialog.append(exact, confirmButton, declineButton);
     document.body.append(dialog);
     dialog.showModal();
+    return dialog;
   }
 
   static finishDialog(dialog, resolve) {
